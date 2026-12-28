@@ -864,7 +864,9 @@ class FakeServiceClient : ServiceClient {
         TODO("Not yet implemented")
     }
 
-    private val _events = MutableSharedFlow<Event<out Any>>()
+    // Match KtorServiceClient: a synchronous server push can publish both queue events
+    // before the test returns control to the UI collectors.
+    private val _events = MutableSharedFlow<Event<out Any>>(extraBufferCapacity = 10)
     override val events: Flow<Event<out Any>> = _events
     override val webrtcSendspinChannel: DataChannelWrapper
         get() = TODO("Not yet implemented")
