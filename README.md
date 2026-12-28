@@ -1,5 +1,11 @@
 # MA Family for Android
 
+[![Download MA Family APK for Android (ARM64)](https://img.shields.io/badge/Download_MA_Family-Android_APK_%C2%B7_ARM64-176B42?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-arm64.apk)
+
+Open the downloaded APK on your phone, install **MA Family**, and sign in to your
+customised server. No GitHub account, ZIP extraction or official app is required.
+If Android asks which app should finish browser sign-in, choose **MA Family**.
+
 Unofficial fork of Music Assistant Mobile `android-v1.0.0` for the
 [Family Guard server](https://github.com/DaFern/music-assistant-alarm-clock-server).
 The `android` branch adds playback library labels, per-queue Family Guard, and recording
@@ -7,12 +13,9 @@ ratings to the native player and library. The server authorizes and stores all c
 Red automatic flags require confirmation to allow the recording for everyone. Green
 restores detection. A manual mark can be undone directly.
 
-Download the **MA-Family-arm64** artifact from a successful **MA Family Android**
-Actions run, extract the ZIP, install the APK, and sign in to the customised server.
-If Android prompts for an app after browser login, select **MA Family**. The package
-`io.music_assistant.client.ferny` is separate from the official app. These are test
-builds using the runner's temporary signing key. Switching builds may require
-uninstalling MA Family first and signing in again.
+The package `io.music_assistant.client.ferny` can coexist with the official app.
+This test release uses a temporary signing key. A future update may require
+uninstalling MA Family and signing in again.
 
 ## Upstream Music Assistant Mobile app
 
@@ -74,7 +77,7 @@ In addition, there's some general design directions that are being observed:
 
 ## Want to try it?
 
-Android users can install the app from Google Play, or download the APK [for the latest release](https://github.com/music-assistant/mobile-app/releases).
+[Download the latest MA Family APK for Android (ARM64)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-arm64.apk).
 
 iOS users can join [TestFlight](https://testflight.apple.com/join/AkvSDf2z).
 
