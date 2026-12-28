@@ -53,7 +53,7 @@ class TelevisionPlayerTest {
         pause.assertIsDisplayed().assertIsFocused()
         val art = compose.onNodeWithTag(FullPlayerSemantics.ARTWORK_TAG).getUnclippedBoundsInRoot()
         val queue = compose.onNodeWithTag(CollapsibleQueueSemantics.QUEUE_TAG).getUnclippedBoundsInRoot()
-        assertTrue(art.width >= 120.dp && art.right < queue.left)
+        assertTrue(art.right - art.left >= 120.dp && art.right < queue.left)
         assertTrue(pause.getUnclippedBoundsInRoot().right < queue.left)
         pause.performKeyInput { pressKey(Key.DirectionRight) }
         compose.onNodeWithContentDescription(Res.string.media_action_next.get())
