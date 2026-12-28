@@ -33,16 +33,25 @@ import musicassistantclient.composeapp.generated.resources.media_action_previous
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.context.stopKoin
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w857dp-h482dp-land")
 class TelevisionPlayerTest {
-    @get:Rule val testRuleChain = createTestRuleChain()
-    @get:Rule val compose = createComposeRule()
+    private val compose = createComposeRule()
+
+    // Other Compose tests can leave their application in the shared Robolectric process.
+    // Install the fake player services before the activity starts and dispose them last.
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(object : ExternalResource() {
+        override fun before() = stopKoin()
+    }).around(createTestRuleChain()).around(compose)
 
     @Test
     fun `remote starts on pause and traverses transport without entering the queue`() {
