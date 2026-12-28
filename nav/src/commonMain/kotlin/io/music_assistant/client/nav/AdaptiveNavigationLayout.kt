@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -73,6 +75,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -632,13 +635,16 @@ private fun RowScope.NavigationBarItem(item: NavigationItem) {
             role = Role.Tab
             selected = item.selected
             contentDescription = item.contentDescription ?: item.label
+            item.badgeText?.let { stateDescription = it }
         },
         selected = item.selected,
         onClick = item.onClick,
         icon = {
-            Box {
-                Icon(item.icon, contentDescription = null)
-                item.badgeColor?.let { StatusBadge(it) }
+            BadgedBox(badge = { item.badgeText?.let { Badge { Text(it) } } }) {
+                Box {
+                    Icon(item.icon, contentDescription = null)
+                    item.badgeColor?.let { StatusBadge(it) }
+                }
             }
         },
         label = {
@@ -697,6 +703,7 @@ data class NavigationItem(
     val id: String = label,
     /** Text for the vertical overflow menu. Null uses [label]. */
     val overflowLabel: String? = null,
+    val badgeText: String? = null,
 )
 
 /**

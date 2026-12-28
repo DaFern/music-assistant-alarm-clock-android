@@ -9,6 +9,51 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - shared
+          - android
+    name: Tests (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Log test progress
+        run: |
+          cat > "$RUNNER_TEMP/progress.gradle" <<'EOF'
+          allprojects {
+            tasks.withType(Test).configureEach {
+              testLogging.events 'started', 'failed', 'skipped'
+            }
+          }
+          EOF
+      - name: Run shared host tests
+        if: matrix.suite == 'shared'
+        run: ./gradlew --console=plain -I "$RUNNER_TEMP/progress.gradle" testAndroidHostTest
+      - name: Run Android tests
+        if: matrix.suite == 'android'
+        run: ./gradlew --console=plain -I "$RUNNER_TEMP/progress.gradle" :androidApp:testDebug
+      - name: Summarise test results
+        if: always()
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in Path(".").glob("*/build/test-results/*/TEST-*.xml")]
+          for key in ("tests", "failures", "errors", "skipped"):
+              print(f"{key}: {sum(int(s.get(key, 0)) for s in suites)}")
+          if not suites:
+              raise SystemExit("No test reports found")
+          PY
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -20,10 +65,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Compile and run Android and shared tests
-        run: |
-          chmod +x gradlew
-          ./gradlew :androidApp:assembleDebug :androidApp:testDebug testAndroidHostTest
+      - name: Compile debug and initialise the runner signing key
+        run: ./gradlew :androidApp:assembleDebug
       - name: Assemble and verify non-debuggable arm64 test APK
         run: |
           ./gradlew :androidApp:assembleSelfSignedRelease
@@ -34,6 +77,7 @@ jobs:
           "$tools/aapt" dump badging "${apk[0]}" > apk-info.txt
           grep -F "package: name='io.music_assistant.client.ferny'" apk-info.txt
           grep -F "application-label:'MA Family'" apk-info.txt
+          grep -E "^native-code:[[:space:]]+'arm64-v8a'[[:space:]]*$" apk-info.txt
           if grep -q application-debuggable apk-info.txt; then exit 1; fi
           cp "${apk[0]}" MA-Family-arm64.apk
           sha256sum MA-Family-arm64.apk | tee -a "$GITHUB_STEP_SUMMARY"

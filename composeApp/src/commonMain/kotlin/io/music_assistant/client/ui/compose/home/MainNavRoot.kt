@@ -88,6 +88,7 @@ import io.music_assistant.client.ui.compose.home.players.PlayerSheetStart
 import io.music_assistant.client.ui.compose.home.players.PlayersPager
 import io.music_assistant.client.ui.compose.home.players.QueueDjViewModel
 import io.music_assistant.client.ui.compose.home.players.offersGrouping
+import io.music_assistant.client.ui.compose.home.players.groupBadge
 import io.music_assistant.client.ui.compose.home.players.RemoteVolumeOverlay
 import io.music_assistant.client.ui.compose.home.players.SelectPlayerSheet
 import io.music_assistant.client.ui.compose.home.players.contentDescription
@@ -153,6 +154,7 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import musicassistantclient.composeapp.generated.resources.group
+import musicassistantclient.composeapp.generated.resources.players_group_settings
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -484,6 +486,8 @@ fun MainNavigationRoot(
             onClick = { groupTarget?.let { playerSheet = PlayerSheetStart.Group(it.playerId) } },
             icon = vectorResource(Res.drawable.group),
             label = "Group",
+            contentDescription = stringResource(Res.string.players_group_settings),
+            badgeText = groupTarget?.groupBadge(),
         )
         val speaker = playSelectionItem ?: NavigationItem(
             selected = false,

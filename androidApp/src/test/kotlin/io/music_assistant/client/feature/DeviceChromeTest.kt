@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -165,22 +167,25 @@ class DeviceChromeTest {
         )
         launchLoggedInApp(composeTestRule, serviceClient) { deviceChrome }
 
-        // The bottom bar keeps the plain name. The count is on the group button of the collapsed player.
+        // The speaker keeps its plain name. The adjacent Group tab owns the count.
         val nameInBar = withinTag(NavigationBarSemantics.TAG).and(hasText(PLAYER_NAME))
         composeTestRule.waitUntil("the selected player appears in bottom navigation") {
             composeTestRule.onNode(nameInBar, useUnmergedTree = true).isDisplayed()
         }
-        listOf("3", "+2").forEach {
-            composeTestRule.onNode(
-                withinTag(NavigationBarSemantics.TAG).and(hasText(it)),
-                useUnmergedTree = true,
-            ).assertDoesNotExist()
-        }
-        badge?.let {
-            // The button merges its icon and its badge.
-            composeTestRule.onNode(
-                hasContentDescription(Res.string.players_group_settings.get()).and(hasText(it)),
-            ).assertIsDisplayed()
+        val group = inBar(Res.string.players_group_settings.get())
+        composeTestRule.onNode(group).assertIsDisplayed()
+        listOf("3", "+2").forEach { count ->
+            val visibleBadge = composeTestRule.onNode(hasAnyAncestor(group).and(hasText(count)), useUnmergedTree = true)
+            val accessibleCount = composeTestRule.onNode(
+                group.and(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, count)),
+            )
+            if (count == badge) {
+                visibleBadge.assertIsDisplayed()
+                accessibleCount.assertIsDisplayed()
+            } else {
+                visibleBadge.assertDoesNotExist()
+                accessibleCount.assertDoesNotExist()
+            }
         }
 
         val rootHeight = composeTestRule.onRoot().getUnclippedBoundsInRoot().height
