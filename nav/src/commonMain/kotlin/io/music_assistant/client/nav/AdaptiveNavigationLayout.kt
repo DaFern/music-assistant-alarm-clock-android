@@ -2,6 +2,7 @@ package io.music_assistant.client.nav
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -86,6 +87,7 @@ import compose.icons.TablerIcons
 import compose.icons.tablericons.GripVertical
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
 import io.music_assistant.client.ui.utils.VerticalBarArea
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.ui.utils.copy
 import io.music_assistant.client.ui.utils.fadingEdges
@@ -178,7 +180,23 @@ private fun RailLayout(
     val verticalBarArea = deviceChrome.verticalBarArea
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
-            if (showNavigation) {
+            if (showNavigation && LocalTelevision.current) {
+                Column(
+                    Modifier.width(208.dp).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .focusGroup().verticalScroll(rememberScrollState()).padding(8.dp),
+                ) {
+                    Text(appName, Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge)
+                    sections.forEach { section ->
+                        section.items.filter { it.enabled }.forEach { item ->
+                            SidebarItem(item, { it.onClick() }, null)
+                        }
+                    }
+                    trailingItem?.takeIf { it.enabled }?.let {
+                        SidebarItem(it, { entry -> entry.onClick() }, null)
+                    }
+                }
+            } else if (showNavigation) {
                 WideNavigationRail(
                     modifier = Modifier.width(fold?.start ?: 280.dp),
                     state = rememberWideNavigationRailState(initialValue = WideNavigationRailValue.Expanded),

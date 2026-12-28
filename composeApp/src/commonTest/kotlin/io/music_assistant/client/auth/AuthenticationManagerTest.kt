@@ -483,6 +483,78 @@ class AuthenticationManagerTest {
         }
     }
 
+    private fun tvStart() = Result.success(answer(buildJsonObject {
+        put("url", "http://ma.local:8095/auth/tv?pair=abc")
+        put("pair_id", "abc")
+        put("pin", "012345")
+    }))
+
+    @Test
+    fun `TV sign in waits for approval then uses the existing manual auth path`() = runTest {
+        val client = StubServiceClient()
+        client.sessionState.value = awaitingAuth(AuthProcessState.LoggedOut)
+        var polls = 0
+        client.respond = { request ->
+            when (request.command) {
+                "auth/tv/start" -> tvStart()
+                "auth/tv/poll" -> {
+                    assertEquals("abc", request.args?.string("pair_id"))
+                    assertTrue(client.authorizeCalls.isEmpty())
+                    Result.success(answer(buildJsonObject {
+                        put("status", if (++polls == 1) "pending" else "approved")
+                        put("access_token", "test-session")
+                    }))
+                }
+                else -> error("Unexpected request")
+            }
+        }
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            val result = pairTelevision(client, manager) { url, pin ->
+                assertEquals("http://ma.local:8095/auth/tv?pair=abc", url)
+                assertEquals("012345", pin)
+            }
+            assertEquals(TvLoginResult.Submitted, result)
+            assertEquals(2, polls)
+            assertEquals(listOf("test-session" to false), client.authorizeCalls)
+        } finally {
+            manager.close()
+        }
+    }
+
+    @Test
+    fun `leaving the QR screen cancels its pairing and a late reply cannot sign in a new session`() = runTest {
+        val client = StubServiceClient()
+        client.sessionState.value = awaitingAuth()
+        client.respond = { request ->
+            when (request.command) {
+                "auth/tv/start" -> tvStart()
+                "auth/tv/cancel" -> Result.success(answer(buildJsonObject { put("status", "expired") }))
+                "auth/tv/poll" -> {
+                    client.sessionState.value = awaitingAuth(serverInfo = ServerInfo(serverId = "other"))
+                    Result.success(answer(buildJsonObject {
+                        put("status", "approved")
+                        put("access_token", "old-session")
+                    }))
+                }
+                else -> error("Unexpected request")
+            }
+        }
+        val manager = AuthenticationManager(client, SettingsRepository(MapSettings(), MapSettings()))
+        try {
+            val job = launch { pairTelevision(client, manager) { _, _ -> } }
+            runCurrent()
+            job.cancel()
+            job.join()
+            assertEquals("auth/tv/cancel", client.requests.last().command)
+            assertEquals("abc", client.requests.last().args?.string("pair_id"))
+            assertEquals(TvLoginResult.Failed, pairTelevision(client, manager) { _, _ -> })
+            assertTrue(client.authorizeCalls.isEmpty())
+        } finally {
+            manager.close()
+        }
+    }
+
     // --- Sign-in that returns to the app (PKCE, server 2.11 over Remote Access, issue #1184) ---
 
     @Test

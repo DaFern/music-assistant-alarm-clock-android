@@ -801,6 +801,9 @@ class KtorServiceClient(
         APICommands.AUTH_PROVIDERS,
         APICommands.AUTH_AUTHORIZATION_URL,
         APICommands.AUTH_EXCHANGE,
+        APICommands.TV_START,
+        APICommands.TV_POLL,
+        APICommands.TV_CANCEL,
         APICommands.AUTH_LOGIN,
         APICommands.AUTH_LOGOUT,
         APICommands.AUTH,
@@ -909,7 +912,8 @@ class KtorServiceClient(
             val msgId = request.messageId
             val cmd = request.command
             val startMs = currentTimeMillis()
-            val privateCall = request.isFamilyRequest
+            val tvCall = cmd.startsWith("auth/tv/")
+            val privateCall = request.isFamilyRequest || tvCall
             val session = _sessionState.value
             val originalTransport = transport
             if (!privateCall) logger.d { "sendRequest[$msgId] cmd=$cmd start" }
@@ -935,7 +939,7 @@ class KtorServiceClient(
             }
             launch {
                 val t = if (privateCall) originalTransport else transport
-                if (privateCall && (!continuation.isActive || !isReadyForCommands.value ||
+                if (privateCall && (!continuation.isActive || (!tvCall && !isReadyForCommands.value) ||
                         session !== _sessionState.value || t !== transport || t == null)
                 ) {
                     if (rpcEngine.removeCallback(msgId)) {

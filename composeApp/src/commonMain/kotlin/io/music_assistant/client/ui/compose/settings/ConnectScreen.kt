@@ -70,6 +70,7 @@ import io.music_assistant.client.settings.ui.SettingsSectionTitle
 import io.music_assistant.client.ui.compose.ScreenSemantics
 import io.music_assistant.client.ui.compose.settings.sections.ConnectionSettingsSection
 import io.music_assistant.client.ui.compose.settings.sections.DiscoveredServersList
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.compose.settings.sections.LogsSection
 import io.music_assistant.client.ui.utils.toDisplayString
 import io.music_assistant.client.utils.LocalNetworkOnboardingResources
@@ -193,6 +194,16 @@ fun ConnectScreen(onExitApp: () -> Unit) {
                 autoReconnectAttempted = true
                 viewModel.attemptConnection(ipAddress, port, isTls, basePath)
             }
+        }
+    }
+
+    if (LocalTelevision.current) {
+        val connected = sessionState as? SessionState.Connected.Direct
+        var manual by remember(connected?.serverInfo?.serverId) { mutableStateOf(false) }
+        io.music_assistant.client.nav.BackHandler(enabled = manual) { manual = false }
+        if (!manual && (sessionState is SessionState.Disconnected || connected?.serverInfo != null)) {
+            TelevisionConnect(viewModel, connected, onManual = { manual = true }, onExitApp = onExitApp)
+            return
         }
     }
 

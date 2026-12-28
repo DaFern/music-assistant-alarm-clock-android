@@ -3,6 +3,8 @@ package io.music_assistant.client
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -22,6 +24,7 @@ import io.music_assistant.client.services.MainMediaPlaybackService
 import io.music_assistant.client.services.isAnyQueueItemPlaying
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.App
+import io.music_assistant.client.ui.compose.TelevisionApp
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -45,12 +48,15 @@ class MainActivity : ComponentActivity() {
         // Lock orientation on compact devices, unless the user opted out. The
         // manifest declares no screenOrientation, so re-applying this live only
         // triggers a configuration change the activity already handles itself.
+        val television = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+            Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
         settings.allowLandscapeOnAllDevices.asLiveData()
             .observe(this) { allowLandscape ->
-                requestedOrientation = if (!allowLandscape && isCompactDevice()) {
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                } else {
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                requestedOrientation = when {
+                    television -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                    !allowLandscape && isCompactDevice() -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
             }
 
@@ -80,7 +86,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         setContent {
-            App()
+            if (television) TelevisionApp() else App()
         }
     }
 

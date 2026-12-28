@@ -2,8 +2,11 @@ package io.music_assistant.client.ui.utils
 
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.window.core.layout.WindowSizeClass
+
+val LocalTelevision = staticCompositionLocalOf { false }
 
 object WindowClass {
     /**
@@ -16,7 +19,7 @@ object WindowClass {
      * case those layouts were designed for.
      */
     @Composable
-    fun isWide(): Boolean = isAtLeastExpanded() || (isAtLeastMedium() && isLandscape())
+    fun isWide(): Boolean = LocalTelevision.current || isAtLeastExpanded() || (isAtLeastMedium() && isLandscape())
 
     @Composable
     fun isLandscape(): Boolean =
