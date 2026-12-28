@@ -9,6 +9,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +81,7 @@ import io.music_assistant.client.nav.createNavigationItem
 import io.music_assistant.client.ui.compose.common.ToastDuration
 import io.music_assistant.client.ui.compose.common.ToastHost
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
+import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.providers.providerIconFetcher
 import io.music_assistant.client.ui.compose.common.rememberToastState
@@ -122,6 +125,7 @@ import io.music_assistant.client.ui.compose.search.GlobalSearchRequest
 import io.music_assistant.client.ui.compose.search.SearchScreen
 import io.music_assistant.client.ui.compose.search.SearchScreenState
 import io.music_assistant.client.ui.compose.search.SearchViewModel
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
@@ -136,6 +140,7 @@ import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.deep_link_no_player_selected
 import musicassistantclient.composeapp.generated.resources.deep_link_player_not_found
 import musicassistantclient.composeapp.generated.resources.media_action_next
+import musicassistantclient.composeapp.generated.resources.media_queue_now_playing
 import musicassistantclient.composeapp.generated.resources.nav_discover
 import musicassistantclient.composeapp.generated.resources.nav_explore
 import musicassistantclient.composeapp.generated.resources.nav_library
@@ -496,8 +501,17 @@ fun MainNavigationRoot(
             icon = Icons.Default.Speaker,
             label = "Speaker",
         )
+        val television = LocalTelevision.current
         AdaptiveNavigationBarLayout(
             appName = stringResource(Res.string.app_name),
+            televisionPlayer = if (television && selected != null) {
+                NavigationItem(
+                    selected = false,
+                    onClick = { onExpandPlayer(true) },
+                    icon = PlayIcon,
+                    label = stringResource(Res.string.media_queue_now_playing),
+                )
+            } else null,
             sections = navigationItems,
             phoneItems = listOf(discover, group, speaker, search),
             // The full player has its own transport and player chip, so the bar keeps to navigation.
@@ -571,6 +585,11 @@ fun MainNavigationRoot(
                     ConditionalBackNavDisplay(
                         modifier = Modifier
                             .fillMaxSize()
+                            .then(
+                                if (television && playerExpanded) {
+                                    Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()
+                                } else Modifier,
+                            )
                             .background(MaterialTheme.colorScheme.background),
                         entries = rememberDecoratedNavEntries(
                             entryDecorators = listOf(

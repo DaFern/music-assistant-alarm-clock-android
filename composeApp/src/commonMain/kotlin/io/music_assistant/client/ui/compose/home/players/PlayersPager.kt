@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -69,6 +71,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -146,6 +158,7 @@ import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.FoldRegion
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.WindowClass
 import io.music_assistant.client.utils.KeepScreenOn
 import io.music_assistant.client.utils.conditional
@@ -339,8 +352,9 @@ fun PlayersPager(
         }.conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
+        val television = LocalTelevision.current
         Column(modifier = modifier) {
-            if (playerDataList.size > 1) {
+            if (!television && playerDataList.size > 1) {
                 // Over the player's own page, not over the queue beside it.
                 val split = pageSplitOrNull(
                     lyricsOpen = dialogRequest is PlayerDialogRequest.Lyrics,
@@ -361,12 +375,13 @@ fun PlayersPager(
                 modifier = Modifier
                     .ignoreDragsFromBottomGestureZone()
                     .playerSwipeHint(
-                        enabled = expanded && playerDataList.size > 1 && !swipeHintShown,
+                        enabled = !television && expanded && playerDataList.size > 1 && !swipeHintShown,
                         pagerState = playerPagerState,
                         toastState = toastState,
                         onShown = homeScreenViewModel::onPlayerSwipeHintShown,
                     ),
                 state = playerPagerState,
+                userScrollEnabled = !television,
                 key = { page -> playerDataList.getOrNull(page)?.player?.id ?: page },
             ) { page ->
                 val player = playerDataList.getOrNull(page) ?: return@HorizontalPager
@@ -503,14 +518,22 @@ fun PlayersPager(
 
                 val colors by playerColors.getValue(player)
 
-                Box(modifier = Modifier.wrapContentHeight()) {
+                // A D-pad move at the edge must not change speakers or reach an adjacent page.
+                Box(
+                    modifier = Modifier.wrapContentHeight().conditional(television) {
+                        focusProperties {
+                            if (!isCurrentPage) onEnter = { cancelFocusChange() }
+                        }.focusGroup()
+                    },
+                ) {
                     Column(
                         Modifier
                             .background(
                                 brush = Brush.verticalGradient(
                                     listOf(
                                         MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        colors.dominant.inactive(),
+                                        if (television && expanded) MaterialTheme.colorScheme.surface
+                                        else colors.dominant.inactive(),
                                     ),
                                 ),
                             ),
@@ -551,7 +574,9 @@ fun PlayersPager(
                         } else {
                             ExpandedPlayerPage(
                                 player = player,
-                                colors = colors,
+                                colors = if (television) {
+                                    PlayerColors(colors.dominant, MaterialTheme.colorScheme.onSurface)
+                                } else colors,
                                 onSelectPlayer = onSelectPlayer,
                                 onGroup = { onGroupPlayer(player.playerId) },
                                 onDspButton = onDspButton.takeIf {
@@ -753,6 +778,19 @@ private fun ExpandedPlayerPage(
     // then split the width 2:1, so the layout degrades smoothly from a large
     // tablet down to a phone in landscape.
     val showSideQueue = WindowClass.isWide()
+    val television = LocalTelevision.current
+    val transportFocus = remember { FocusRequester() }
+    val closeFocus = remember { FocusRequester() }
+    if (television && isCurrentPage && player.parentBind == null) {
+        // Focus once on entry, never on a position tick, queue update or play/pause change.
+        LaunchedEffect(player.playerId) {
+            if (player.player.isPoweredOff || player.mainTransport().enabled) {
+                transportFocus.requestFocus()
+            } else {
+                closeFocus.requestFocus()
+            }
+        }
+    }
     val pageSplit = pageSplitOrNull(lyricsOpen = leftPageOverride != null, pagerStart = pagerStart)
     // Navigating away from the player collapses it, so the target screen is visible.
     val navigateAndClose: (AppMediaItem) -> Unit = remember(navigateToItem, onClose) {
@@ -775,7 +813,11 @@ private fun ExpandedPlayerPage(
         }
     }
     // Inside the page, so that the page background still runs under the vertical bar.
-    Box(modifier = Modifier.padding(end = LocalDeviceChrome.current.verticalBarArea?.trailingInset ?: 0.dp)) {
+    Box(
+        modifier = Modifier
+            .padding(end = LocalDeviceChrome.current.verticalBarArea?.trailingInset ?: 0.dp)
+            .conditional(television) { padding(horizontal = 16.dp, vertical = 8.dp) },
+    ) {
         if (pageSplit != null) {
             val pageModifier = Modifier.width(pageSplit.start).fillMaxHeight()
             when {
@@ -815,7 +857,10 @@ private fun ExpandedPlayerPage(
             CenteredThreeSlotRow(
                 modifier = Modifier.fillMaxWidth(),
                 start = {
-                    IconButton(onClick = onClose) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.conditional(television) { focusRequester(closeFocus) },
+                    ) {
                         Icon(
                             Icons.Default.ExpandMore,
                             "Collapse",
@@ -924,6 +969,7 @@ private fun ExpandedPlayerPage(
                             exit = fadeOut(tween(200)) + shrinkVertically(tween(300)),
                         ) {
                             FullPlayerItem(
+                                tvTransportFocus = transportFocus.takeIf { television },
                                 onOpenQueue = if (showSideQueue) null else ({ onExpandQueue(true) }),
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1067,7 +1113,7 @@ private fun ExpandedPlayerPage(
                                     },
                                 ) {
                                     Slider(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().tvSliderNavigation(),
                                         value = currentVolume,
                                         valueRange = 0f..100f,
                                         onValueChange = {
@@ -1148,7 +1194,35 @@ private fun ExpandedPlayerPage(
                     }
                 }
 
-                if (showSideQueue && pageSplit == null && player.queue is DataState.Data) {
+                if (television) {
+                    Column(
+                        Modifier.weight(1.15f).fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+                            .padding(10.dp),
+                    ) {
+                        Text(
+                            stringResource(Res.string.queue_label),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
+                        )
+                        Queue(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            queue = player.queue,
+                            onGoToLibrary = onClose,
+                            isQueueExpanded = true,
+                            isCurrentPage = isCurrentPage,
+                            contentPadding = contentPadding,
+                            queueAction = queueAction,
+                            onViewport = onQueueViewport,
+                            onAddToPlaylist = onAddToPlaylist,
+                            onStartEndlessMix = onStartEndlessMix,
+                            livePositionFlow = livePositionFlow,
+                            onChapterClick = { chapter ->
+                                playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
+                            },
+                        )
+                    }
+                } else if (showSideQueue && pageSplit == null && player.queue is DataState.Data) {
                     Queue(
                         modifier = Modifier.weight(QUEUE_PANE_WEIGHT),
                         queue = player.queue,
@@ -1167,6 +1241,22 @@ private fun ExpandedPlayerPage(
                 }
             }
         }
+    }
+}
+
+/** A Material slider normally consumes all four arrows. Reserve Up/Down for leaving the row. */
+@Composable
+internal fun Modifier.tvSliderNavigation(): Modifier {
+    if (!LocalTelevision.current) return this
+    val focus = LocalFocusManager.current
+    return onPreviewKeyEvent { event ->
+        val direction = when (event.key) {
+            Key.DirectionUp -> FocusDirection.Up
+            Key.DirectionDown -> FocusDirection.Down
+            else -> return@onPreviewKeyEvent false
+        }
+        if (event.type == KeyEventType.KeyDown) focus.moveFocus(direction)
+        true
     }
 }
 

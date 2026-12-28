@@ -1,0 +1,93 @@
+package io.music_assistant.client.ui.compose.home.players
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.data.model.client.AppMediaItemFixtures
+import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.PlayerDataFixtures
+import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
+import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
+import io.music_assistant.client.support.get
+import io.music_assistant.client.support.rules.createTestRuleChain
+import io.music_assistant.client.ui.compose.common.rememberToastState
+import io.music_assistant.client.ui.compose.home.CollapsibleQueueSemantics
+import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
+import io.music_assistant.client.ui.utils.LocalTelevision
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.action_pause
+import musicassistantclient.composeapp.generated.resources.media_action_next
+import musicassistantclient.composeapp.generated.resources.media_action_previous
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.compose.viewmodel.koinViewModel
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalTestApi::class)
+@Config(qualifiers = "w857dp-h482dp-land")
+class TelevisionPlayerTest {
+    @get:Rule val testRuleChain = createTestRuleChain()
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun `remote starts on pause and traverses transport without entering the queue`() {
+        val tracks = listOf("First", "Second").map { AppMediaItemFixtures.track(name = it).toQueueTrack() }
+        show(PlayerDataFixtures.playerData(tracks.toQueue()))
+
+        val pause = compose.onNodeWithContentDescription(Res.string.action_pause.get())
+        pause.assertIsDisplayed().assertIsFocused()
+        val art = compose.onNodeWithTag(FullPlayerSemantics.ARTWORK_TAG).getUnclippedBoundsInRoot()
+        val queue = compose.onNodeWithTag(CollapsibleQueueSemantics.QUEUE_TAG).getUnclippedBoundsInRoot()
+        assertTrue(art.width >= 120.dp && art.right < queue.left)
+        assertTrue(pause.getUnclippedBoundsInRoot().right < queue.left)
+        pause.performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithContentDescription(Res.string.media_action_next.get())
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        compose.onNodeWithContentDescription(Res.string.media_action_previous.get()).assertIsFocused()
+    }
+
+    @Test
+    fun `empty player focuses collapse instead of disabled play`() {
+        show(PlayerDataFixtures.playerData())
+        compose.onNodeWithContentDescription("Collapse").assertIsFocused()
+    }
+
+    private fun show(player: PlayerData) {
+        compose.setContent {
+            CompositionLocalProvider(LocalTelevision provides true) {
+                PlayersPager(
+                    playerPagerState = rememberPagerState(pageCount = { 1 }),
+                    state = HomeScreenViewModel.PlayersState.Data(listOf(player)),
+                    homeScreenViewModel = koinViewModel(),
+                    actionsViewModel = koinViewModel(),
+                    dspSettingsViewModel = koinViewModel(),
+                    providerViewModel = koinViewModel(),
+                    queueDjViewModel = koinViewModel(),
+                    expanded = true,
+                    onClose = {},
+                    contentPadding = PaddingValues(),
+                    toastState = rememberToastState(),
+                    navigateToItem = {},
+                    onSelectPlayer = {},
+                    onGroupPlayer = {},
+                )
+            }
+        }
+    }
+}

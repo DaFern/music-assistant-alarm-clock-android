@@ -45,6 +45,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -370,6 +372,7 @@ fun FullPlayerItem(
     navigateToItem: (AppMediaItem) -> Unit = {},
     // The chooser for a multi-artist track lives in the dialog host, outside the pager.
     onChooseArtist: () -> Unit = {},
+    tvTransportFocus: FocusRequester? = null,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -383,21 +386,9 @@ fun FullPlayerItem(
     var topInWindow by remember { mutableStateOf(0.dp) }
     val artworkMaxHeight = horizontalFold?.let { (it.start - topInWindow).coerceAtLeast(0.dp) }
 
-    // Do not add padding here - title/subtitle should be full width.
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .conditional(horizontalFold != null) {
-                onGloballyPositioned { topInWindow = with(density) { it.positionInWindow().y.toDp() } }
-            },
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
+    val artwork: @Composable (Modifier) -> Unit = { artModifier ->
         Box(
-            modifier = Modifier.padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
-                .testTag(FullPlayerSemantics.ARTWORK_TAG)
-                .weight(1f, fill = false)
-                .then(artworkMaxHeight?.let { Modifier.heightIn(max = it) } ?: Modifier)
+            modifier = artModifier.testTag(FullPlayerSemantics.ARTWORK_TAG)
                 .aspectRatio(1f)
                 .heightIn(max = 500.dp)
                 .clip(RoundedCornerShape(16.dp))
@@ -425,6 +416,25 @@ fun FullPlayerItem(
                 contentDescription = null,
                 modifier = Modifier.size(120.dp),
                 tint = onPrimaryContainer,
+            )
+        }
+    }
+
+    // Do not add padding here - title/subtitle should be full width.
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .conditional(horizontalFold != null) {
+                onGloballyPositioned { topInWindow = with(density) { it.positionInWindow().y.toDp() } }
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        if (tvTransportFocus == null) {
+            artwork(
+                Modifier.padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
+                    .weight(1f, fill = false)
+                    .then(artworkMaxHeight?.let { Modifier.heightIn(max = it) } ?: Modifier),
             )
         }
 
@@ -476,10 +486,9 @@ fun FullPlayerItem(
         }
         val goToArtistLabel = stringResource(Res.string.action_go_to_artist)
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clearAndSetSemantics {
+        val trackInfo: @Composable () -> Unit = {
+            PlayerTrackInfo(
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {
                     contentDescription = trackContentDescription
                     // The cleared subtree hides the lines' own clicks, so expose them here.
                     onTitleClick?.let {
@@ -492,72 +501,67 @@ fun FullPlayerItem(
                     }
                     onSubtitleClick?.let {
                         onClick(goToArtistLabel) {
-                        it()
-                    true
-                    }
+                            it()
+                            true
+                        }
                     }
                 },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(onTitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
-                    .fadingEdges()
-                    .basicMarquee()
-                    .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
-                    .alphaOn(poweredOff || currentMedia?.title != null),
-                text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                item = item,
+                trackName = trackName,
+                subtitle = currentChapter?.displayName ?: currentMedia?.subtitle,
+                onTitleClick = onTitleClick,
+                onSubtitleClick = onSubtitleClick,
             )
-            when {
-                // Powered off: no subtitle line.
-                poweredOff -> Unit
-                item.queueInfo?.currentItem?.isPlayable == false -> {
-                    Text(
-                        text = stringResource(Res.string.queue_cannot_play),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.inactive(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                else -> {
-                    // Always render the subtitle line so every player item keeps the same height,
-                    // even when blank. But attach `basicMarquee()` ONLY when there's real text:
-                    // marquee on a blank string builds a degenerate layer tree that overflows the
-                    // RenderThread's native stack (SIGSEGV in HWUI prepareTree) — no-subtitle radios
-                    // hit this. The empty Text still reserves one line; it just doesn't scroll.
-                    // Chapter mode uses the active chapter name as the subtitle.
-                    val subtitle = currentChapter?.displayName ?: currentMedia?.subtitle
-                    Text(
-                        modifier = Modifier.fillMaxWidth()
-                            .then(onSubtitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
-                            .then(
-                                if (subtitle.isNullOrBlank()) {
-                                    Modifier
-                                } else {
-                                    Modifier
-                                        .fadingEdges()
-                                        .basicMarquee()
-                                        .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
-                                },
-                            )
-                            .alphaOn(currentMedia?.title != null),
-                        text = subtitle.orEmpty(), // TODO take from currentItem?
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        }
+        val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
+        if (tvTransportFocus != null) {
+            // Keep the artwork beside the metadata so both remain readable on a 540dp-high TV.
+            Row(
+                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                artwork(Modifier.weight(0.42f, fill = false))
+                Column(
+                    Modifier.weight(0.58f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    trackInfo()
+                    if (!poweredOff) {
+                        libraryName(item)?.let {
+                            Text(it, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (canFavoriteStream) {
+                                IconButton(onClick = { onFavoriteStreamClick(item) }) {
+                                    Icon(Icons.Outlined.FavoriteBorder, stringResource(Res.string.cd_favorite))
+                                }
+                            } else if (currentTrack?.canBeFavorited == true && onFavoriteChange != null) {
+                                PlayerFavoriteButton(
+                                    item = currentTrack,
+                                    tint = controlTint,
+                                    onFavoriteChange = onFavoriteChange,
+                                    modifier = Modifier.size(48.dp),
+                                )
+                            }
+                            FamilyControls(item, controlTint, 48.dp)
+                            if (lyricsAvailable) {
+                                IconButton(onClick = onLyricsClick) {
+                                    Icon(
+                                        Icons.Outlined.Lyrics,
+                                        stringResource(
+                                            if (currentTrack is PodcastEpisode) Res.string.cd_transcript
+                                            else Res.string.cd_lyrics,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
+        } else {
+            trackInfo()
         }
 
         // Buffered-ahead seconds (local player only; null → 0 for remote/preview).
@@ -631,7 +635,7 @@ fun FullPlayerItem(
                         userDragPosition = null  // Clear drag state
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvSliderNavigation(),
                 thumb = {
                     sliderPosition.takeIf { seekable }?.let {
                         SliderDefaults.Thumb(
@@ -866,6 +870,28 @@ fun FullPlayerItem(
             )
         }
 
+        if (tvTransportFocus != null) {
+            if (poweredOff) {
+                ActionButton(
+                    modifier = Modifier.focusRequester(tvTransportFocus),
+                    size = 64.dp,
+                    icon = Icons.Default.PowerSettingsNew,
+                    contentDescription = stringResource(Res.string.player_power_on),
+                ) { playerAction(item, PlayerAction.SetPower(true)) }
+            } else {
+                PlayerControls(
+                    playerData = item,
+                    playerAction = playerAction,
+                    mainButtonModifier = Modifier.focusRequester(tvTransportFocus),
+                    mainButtonSize = 68.dp,
+                    sideButtonSize = 52.dp,
+                    buttonSpacing = 14.dp,
+                    chapterProgressEnabled = chapterProgressEnabled,
+                )
+            }
+            return@Column
+        }
+
         // Powered off: favorite + transport controls give way to a single power-on button,
         // sized to match the play/pause control.
         if (poweredOff) {
@@ -912,7 +938,6 @@ fun FullPlayerItem(
         }
         // Favorite flag lives on the queue's current Track, not on the lightweight
         // `currentMedia`, so the heart reads from there.
-        val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
             val spoken = currentTrack is Audiobook || currentTrack is PodcastEpisode
             val extra = spoken || maxWidth >= 448.dp
@@ -963,6 +988,61 @@ fun FullPlayerItem(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlayerTrackInfo(
+    modifier: Modifier,
+    item: PlayerData,
+    trackName: String,
+    subtitle: String?,
+    onTitleClick: (() -> Unit)?,
+    onSubtitleClick: (() -> Unit)?,
+) {
+    val poweredOff = item.player.isPoweredOff
+    val hasTitle = item.player.currentMedia?.title != null
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            modifier = Modifier.fillMaxWidth()
+                .then(onTitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                .fadingEdges()
+                .basicMarquee()
+                .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
+                .alphaOn(poweredOff || hasTitle),
+            text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (poweredOff) return@Column
+        if (item.queueInfo?.currentItem?.isPlayable == false) {
+            Text(
+                text = stringResource(Res.string.queue_cannot_play),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.inactive(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            // Reserve the line, but never marquee a blank radio subtitle: it can crash HWUI.
+            Text(
+                modifier = Modifier.fillMaxWidth()
+                    .then(onSubtitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                    .conditional(!subtitle.isNullOrBlank()) {
+                        fadingEdges().basicMarquee().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
+                    }
+                    .alphaOn(hasTitle),
+                text = subtitle.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

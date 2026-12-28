@@ -58,6 +58,7 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -116,6 +121,7 @@ fun AdaptiveNavigationBarLayout(
     // The overflow button of the vertical bar, which the nav module has no string resources for.
     moreLabel: String,
     onEdited: ((SidebarEdit) -> Unit)? = null,
+    televisionPlayer: NavigationItem? = null,
     content: @Composable BoxScope.(contentPadding: PaddingValues, drawerOpen: Boolean) -> Unit,
 ) {
     // Keyed on the ids and the flags only: the items get new click lambdas on each recomposition, and a
@@ -134,6 +140,7 @@ fun AdaptiveNavigationBarLayout(
     if (WindowClass.isWide()) {
         RailLayout(
             appName = appName,
+            televisionPlayer = televisionPlayer,
             sections = sections,
             trailingItem = trailingItem,
             playbackItems = playbackItems,
@@ -165,6 +172,7 @@ fun AdaptiveNavigationBarLayout(
 @Composable
 private fun RailLayout(
     appName: String,
+    televisionPlayer: NavigationItem?,
     sections: List<Section>,
     trailingItem: NavigationItem?,
     playbackItems: List<PlaybackItem>,
@@ -178,22 +186,44 @@ private fun RailLayout(
     val deviceChrome = LocalDeviceChrome.current
     val fold = deviceChrome.foldRegion
     val verticalBarArea = deviceChrome.verticalBarArea
+    val nowPlaying = remember { FocusRequester() }
+    var restorePlayerFocus by remember { mutableStateOf(false) }
+    if (LocalTelevision.current) {
+        LaunchedEffect(showNavigation, televisionPlayer != null) {
+            if (showNavigation && restorePlayerFocus && televisionPlayer != null) {
+                nowPlaying.requestFocus()
+            }
+            restorePlayerFocus = !showNavigation
+        }
+    }
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
             if (showNavigation && LocalTelevision.current) {
                 Column(
                     Modifier.width(208.dp).fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .focusGroup().verticalScroll(rememberScrollState()).padding(8.dp),
+                        .focusProperties {
+                            onEnter = {
+                                if (requestedFocusDirection == FocusDirection.Left && televisionPlayer != null) {
+                                    nowPlaying.requestFocus()
+                                }
+                            }
+                        }
+                        .focusGroup().padding(8.dp),
                 ) {
                     Text(appName, Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge)
-                    sections.forEach { section ->
-                        section.items.filter { it.enabled }.forEach { item ->
-                            SidebarItem(item, { it.onClick() }, null)
-                        }
+                    televisionPlayer?.let {
+                        SidebarItem(it, { entry -> entry.onClick() }, null, modifier = Modifier.focusRequester(nowPlaying))
                     }
-                    trailingItem?.takeIf { it.enabled }?.let {
-                        SidebarItem(it, { entry -> entry.onClick() }, null)
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        sections.forEach { section ->
+                            section.items.filter { it.enabled }.forEach { item ->
+                                SidebarItem(item, { it.onClick() }, null)
+                            }
+                        }
+                        trailingItem?.takeIf { it.enabled }?.let {
+                            SidebarItem(it, { entry -> entry.onClick() }, null)
+                        }
                     }
                 }
             } else if (showNavigation) {
@@ -468,9 +498,11 @@ private fun SidebarItem(
     item: NavigationItem,
     onClick: (NavigationItem) -> Unit,
     editState: EditableListState?,
+    modifier: Modifier = Modifier,
     dragHandle: @Composable () -> Unit = {},
 ) {
     NavigationDrawerItem(
+        modifier = modifier,
         label = {
             Row(
                 modifier = Modifier.fillMaxWidth(),

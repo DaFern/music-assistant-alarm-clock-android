@@ -3,11 +3,13 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Replay10
@@ -16,8 +18,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +51,7 @@ import io.music_assistant.client.ui.compose.common.icons.SkipBackIcon
 import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.icons.SmartShuffleIcon
 import io.music_assistant.client.ui.compose.common.icons.StopIcon
+import io.music_assistant.client.ui.utils.LocalTelevision
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
@@ -51,6 +59,11 @@ import musicassistantclient.composeapp.generated.resources.action_stop
 import musicassistantclient.composeapp.generated.resources.cd_shuffle_off
 import musicassistantclient.composeapp.generated.resources.cd_shuffle_on
 import musicassistantclient.composeapp.generated.resources.cd_shuffle_smart
+import musicassistantclient.composeapp.generated.resources.media_action_forward
+import musicassistantclient.composeapp.generated.resources.media_action_next
+import musicassistantclient.composeapp.generated.resources.media_action_previous
+import musicassistantclient.composeapp.generated.resources.media_action_repeat
+import musicassistantclient.composeapp.generated.resources.media_action_rewind
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,6 +81,7 @@ fun PlayerControls(
     tint: Color = MaterialTheme.colorScheme.primary,
     // Server audiobook_chapter_progress pref; gates chapter-based Next enablement.
     chapterProgressEnabled: Boolean = true,
+    mainButtonModifier: Modifier = Modifier,
 ) {
     val player = playerData.player
     val queue = playerData.queueInfo
@@ -91,6 +105,7 @@ fun PlayerControls(
                 if (isLongForm) {
                     ActionButton(
                         icon = Icons.Rounded.Replay10,
+                        contentDescription = stringResource(Res.string.media_action_rewind),
                         tint = tint,
                         size = smallButtonSize,
                         enabled = playerEnabled && buttonsEnabled,
@@ -127,13 +142,15 @@ fun PlayerControls(
         if (showSkipBack || showAdditionalButtons) {
             ActionButton(
                 icon = SkipBackIcon,
+                contentDescription = stringResource(Res.string.media_action_previous),
                 tint = tint,
                 size = smallButtonSize,
                 enabled = playerEnabled && transport.skipBackEnabled,
             ) { playerAction(playerData, PlayerAction.Previous) }
         }
 
-        if (playerData.pendingPlay && !player.isPlaying) {
+        // Keep the same focus target while the TV waits for the player to acknowledge Play.
+        if (!LocalTelevision.current && playerData.pendingPlay && !player.isPlaying) {
             IconButton(
                 modifier = Modifier
                     .size(mainButtonSize),
@@ -152,6 +169,7 @@ fun PlayerControls(
             Box(contentAlignment = Alignment.Center) {
                 val main = playerData.mainTransport()
                 ActionButton(
+                    modifier = mainButtonModifier,
                     icon = main.button.icon,
                     tint = tint,
                     size = mainButtonSize,
@@ -171,6 +189,7 @@ fun PlayerControls(
         if (showSkip) {
             ActionButton(
                 icon = SkipForwardIcon,
+                contentDescription = stringResource(Res.string.media_action_next),
                 tint = tint,
                 size = smallButtonSize,
                 enabled = playerEnabled && skipForwardEnabled,
@@ -182,6 +201,7 @@ fun PlayerControls(
                 if (isLongForm) {
                     ActionButton(
                         icon = Icons.Rounded.Forward30,
+                        contentDescription = stringResource(Res.string.media_action_forward),
                         tint = tint,
                         size = smallButtonSize,
                         enabled = playerEnabled && buttonsEnabled,
@@ -189,6 +209,7 @@ fun PlayerControls(
                 } else {
                     val repeatMode = it.repeatMode
                     ActionButton(
+                        contentDescription = stringResource(Res.string.media_action_repeat),
                         icon = when (repeatMode) {
                             RepeatMode.ONE -> RepeatOneIcon
                             RepeatMode.ALL -> RepeatOnIcon
@@ -214,26 +235,34 @@ fun PlayerControls(
 }
 
 @Composable
-private fun ActionButton(
+internal fun ActionButton(
     icon: ImageVector,
     size: Dp,
+    modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
     enabled: Boolean = true,
     contentDescription: String? = null,
     onClick: () -> Unit,
 ) {
+    val television = LocalTelevision.current
+    var focused by remember { mutableStateOf(false) }
+    val focusStyle = if (television) {
+        Modifier.onFocusChanged { focused = it.isFocused }
+            .background(if (focused) Color.White else Color(0xFF30343C), CircleShape)
+    } else Modifier
     IconButton(
-        modifier = Modifier
+        modifier = modifier
             .alphaOn(enabled)
-            .size(size),
+            .size(size)
+            .then(focusStyle),
         onClick = onClick,
         enabled = enabled,
     ) {
         Icon(
-            modifier = Modifier.size(size - 12.dp),
+            modifier = Modifier.size(if (television) size * 0.62f else size - 12.dp),
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
+            tint = if (focused) Color.Black else if (television) Color.White else tint,
         )
     }
 }
