@@ -924,6 +924,7 @@ private fun ExpandedPlayerPage(
                             exit = fadeOut(tween(200)) + shrinkVertically(tween(300)),
                         ) {
                             FullPlayerItem(
+                                onOpenQueue = if (showSideQueue) null else ({ onExpandQueue(true) }),
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .pointerInput(
@@ -1458,8 +1459,8 @@ private fun CollapsedPlayerPage(
         chapterProgressEnabled = chapterProgressEnabled,
         livePositionFlow = livePositionFlow,
         transportOnBar = verticalBarArea != null,
-        // The wide row has grouping in its player chip; the vertical bar keeps Play and Next.
-        onGroup = onGroup.takeIf { verticalBarArea == null },
+        // Phones group from the footer. Wide layouts keep grouping on the player chip.
+        onGroup = onGroup.takeIf { isWideScreen && verticalBarArea == null },
     )
 }
 

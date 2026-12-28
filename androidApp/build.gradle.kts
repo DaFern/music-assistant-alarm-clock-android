@@ -19,11 +19,11 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.music_assistant.client"
+        applicationId = "io.music_assistant.client.ferny"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 21
-        versionName = appVersionName
+        versionName = "$appVersionName-ferny.1"
     }
     packaging {
         resources {

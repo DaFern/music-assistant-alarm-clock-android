@@ -59,6 +59,10 @@ import io.music_assistant.client.data.model.client.items.Podcast
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.ui.compose.common.TrackRatingButton
+import io.music_assistant.client.ui.compose.common.effectiveRating
+import io.music_assistant.client.ui.compose.common.ratingFor
+import io.music_assistant.client.ui.compose.common.withExplicit
 import io.music_assistant.client.data.model.client.items.image
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.icons.ArtistIcon
@@ -296,6 +300,7 @@ internal fun TrackGridItem(
     onLongClick: (Track) -> Unit,
     providerIconFetcher: ProviderIconFetcher?,
 ) {
+    val rating = ratingFor(item)
     GridItem(
         modifier = modifier,
         description = contentDescription(item),
@@ -304,9 +309,15 @@ internal fun TrackGridItem(
     ) {
         Box {
             MediaArtwork(item)
-            GridBadges(item, providerIconFetcher)
+            GridTypeBadge(item)
+            Badges(item, providerIconFetcher, explicit = item.effectiveRating(rating)?.marked == true)
+            Box(Modifier.align(Alignment.BottomStart)) { TrackRatingButton(item, rating) }
         }
-        GridPlayableItemLabels(item)
+        Spacer(Modifier.height(4.dp))
+        MediaItemLabels(
+            title = item.displayName.withExplicit(item.effectiveRating(rating)),
+            subtitle = item.localizedSubtitle(),
+        )
     }
 }
 
@@ -492,10 +503,11 @@ fun BoxScope.Badges(
     providerIconFetcher: ProviderIconFetcher?,
     badgeSize: Dp = GRID_BADGE_SIZE,
     badgePadding: Dp = GRID_BADGE_PADDING,
+    explicit: Boolean = item.isExplicit,
 ) {
     val modifier = Modifier.padding(badgePadding).size(badgeSize)
     FavoriteOrProviderBadge(item, providerIconFetcher, modifier.align(Alignment.BottomEnd))
-    if (item.isExplicit) {
+    if (explicit) {
         ExplicitBadge(modifier.align(Alignment.TopEnd))
     }
 }
@@ -540,7 +552,7 @@ private fun RowBadges(
     ) {
         typeIcon?.let { TypeBadge(it, ROW_BADGE_SIZE, playsOnTap = item.playsOnTap) }
         FavoriteOrProviderBadge(item, providerIconFetcher, badge)
-        if (item.isExplicit) {
+        if (item !is Track && item.isExplicit) {
             ExplicitBadge(badge)
         }
         ProgressBadge(fullyPlayed, resumePositionMs, badge)
@@ -608,12 +620,15 @@ internal fun TrackRowItem(
     providerIconFetcher: ProviderIconFetcher?,
     titleMaxLines: Int = 2,
 ) {
+    val rating = ratingFor(item)
+    val title = item.displayName.withExplicit(item.effectiveRating(rating))
     RowItem(
         modifier = modifier,
         titleMaxLines = titleMaxLines,
-        name = item.displayName,
+        name = title,
         subtitle = item.localizedSubtitle(),
-        description = contentDescription(item),
+        description = title,
+        suffixContent = { TrackRatingButton(item, rating) },
         prefixContent = if (showTrackNumber) {
             item.trackNumber?.toString()?.let { trackNumber ->
                 {

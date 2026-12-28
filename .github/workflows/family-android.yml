@@ -1,0 +1,44 @@
+name: MA Family Android
+on:
+  push:
+    branches:
+      - android
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Compile and run Android and shared tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:assembleDebug :androidApp:testDebug testAndroidHostTest
+      - name: Assemble and verify non-debuggable arm64 test APK
+        run: |
+          ./gradlew :androidApp:assembleSelfSignedRelease
+          apk=(androidApp/build/outputs/apk/selfSignedRelease/*arm64-v8a*.apk)
+          test "${#apk[@]}" -eq 1
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify "${apk[0]}"
+          "$tools/aapt" dump badging "${apk[0]}" > apk-info.txt
+          grep -F "package: name='io.music_assistant.client.ferny'" apk-info.txt
+          grep -F "application-label:'MA Family'" apk-info.txt
+          if grep -q application-debuggable apk-info.txt; then exit 1; fi
+          cp "${apk[0]}" MA-Family-arm64.apk
+          sha256sum MA-Family-arm64.apk | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MA-Family-arm64
+          path: MA-Family-arm64.apk
+          if-no-files-found: error

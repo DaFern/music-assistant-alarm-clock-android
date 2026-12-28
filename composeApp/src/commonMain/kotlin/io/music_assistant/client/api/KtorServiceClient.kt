@@ -864,6 +864,13 @@ class KtorServiceClient(
     }
 
     override suspend fun sendRequest(request: Request): Result<Answer> {
+        // A recording revision and a profile belong to the current viewer. Never wait
+        // for another login to deliver an old session's command.
+        if (request.isFamilyRequest) {
+            if (!isReadyForCommands.value) return Result.failure(ConnectionLostException("Not ready"))
+            return withTimeoutOrNull(15_000L) { sendRequestRaw(request) }
+                ?: Result.failure(RequestTimeoutException(request.command, 15_000L))
+        }
         val controlLog = request.playerControlLogLabel()
         // Auth-handshake commands bypass the gate — they're the mechanism by which
         // `ensureReadyForCommands` is *resolved*, so gating them would deadlock.
@@ -902,12 +909,15 @@ class KtorServiceClient(
             val msgId = request.messageId
             val cmd = request.command
             val startMs = currentTimeMillis()
-            logger.d { "sendRequest[$msgId] cmd=$cmd start" }
+            val privateCall = request.isFamilyRequest
+            val session = _sessionState.value
+            val originalTransport = transport
+            if (!privateCall) logger.d { "sendRequest[$msgId] cmd=$cmd start" }
 
             // The engine invokes this exactly once: with the server's answer, or
             // with a failure when the transport carrying the request is lost.
-            rpcEngine.registerCallback(msgId) { result ->
-                logger.d {
+            rpcEngine.registerCallback(msgId, privateCall) { result ->
+                if (!privateCall) logger.d {
                     "sendRequest[$msgId] cmd=$cmd resumed in " +
                         "${currentTimeMillis() - startMs}ms " +
                         (if (result.isSuccess) "(answered)" else "(failed: ${result.exceptionOrNull()?.message})")
@@ -917,14 +927,23 @@ class KtorServiceClient(
             // Caller cancellation (e.g. withTimeoutOrNull) must release the
             // rpcEngine callback, otherwise it leaks for the session lifetime.
             continuation.invokeOnCancellation {
-                logger.i {
+                if (!privateCall) logger.i {
                     "sendRequest[$msgId] cmd=$cmd cancelled after " +
                         "${currentTimeMillis() - startMs}ms"
                 }
                 rpcEngine.removeCallback(msgId)
             }
             launch {
-                val t = transport ?: run {
+                val t = if (privateCall) originalTransport else transport
+                if (privateCall && (!continuation.isActive || !isReadyForCommands.value ||
+                        session !== _sessionState.value || t !== transport || t == null)
+                ) {
+                    if (rpcEngine.removeCallback(msgId)) {
+                        continuation.resume(Result.failure(ConnectionLostException("Session changed")))
+                    }
+                    return@launch
+                }
+                if (t == null) {
                     logger.i { "sendRequest[$msgId] cmd=$cmd transport=null at send time" }
                     // Resume only if the engine hasn't already failed this request
                     // (a transport loss racing the send); a second resume would throw.
@@ -937,9 +956,9 @@ class KtorServiceClient(
                     val jsonObject =
                         myJson.encodeToJsonElement(Request.serializer(), request) as JsonObject
                     t.send(jsonObject)
-                    logger.d { "sendRequest[$msgId] cmd=$cmd sent" }
+                    if (!privateCall) logger.d { "sendRequest[$msgId] cmd=$cmd sent" }
                 } catch (e: Exception) {
-                    logger.e(e) { "sendRequest[$msgId] cmd=$cmd send FAILED" }
+                    if (!privateCall) logger.e(e) { "sendRequest[$msgId] cmd=$cmd send FAILED" }
                     if (rpcEngine.removeCallback(msgId)) {
                         continuation.resume(Result.failure(e))
                     }

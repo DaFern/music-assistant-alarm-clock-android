@@ -1,4 +1,20 @@
-# Music Assistant Mobile app
+# MA Family for Android
+
+Unofficial fork of Music Assistant Mobile `android-v1.0.0` for the
+[Family Guard server](https://github.com/DaFern/music-assistant-alarm-clock-server).
+The `android` branch adds playback library labels, per-queue Family Guard, and recording
+ratings to the native player and library. The server authorizes and stores all changes.
+Red automatic flags require confirmation to allow the recording for everyone. Green
+restores detection. A manual mark can be undone directly.
+
+Download the **MA-Family-arm64** artifact from a successful **MA Family Android**
+Actions run, extract the ZIP, install the APK, and sign in to the customised server.
+If Android prompts for an app after browser login, select **MA Family**. The package
+`io.music_assistant.client.ferny` is separate from the official app. These are test
+builds using the runner's temporary signing key. Switching builds may require
+uninstalling MA Family first and signing in again.
+
+## Upstream Music Assistant Mobile app
 
 *Please note: this project is still under active development. The app is available on Google Play and in TestFlight.*
 

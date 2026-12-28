@@ -1,0 +1,198 @@
+package io.music_assistant.client.ui.compose.common
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explicit
+import androidx.compose.material.icons.outlined.ChildCare
+import androidx.compose.material.icons.outlined.NoAccounts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.model.client.PlayerData
+import io.music_assistant.client.data.model.client.activeItemId
+import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.model.server.GrantedScopes
+import io.music_assistant.client.data.repository.Explicit
+import io.music_assistant.client.data.repository.FamilySession
+import io.music_assistant.client.data.repository.Rating
+import io.music_assistant.client.data.repository.recording
+import io.music_assistant.client.utils.DataConnectionState
+import io.music_assistant.client.utils.SessionState
+import org.koin.compose.koinInject
+
+internal val LocalFamily = compositionLocalOf<FamilySession?> { null }
+
+@Composable
+internal fun rememberFamilySession(scopes: GrantedScopes): FamilySession? {
+    val api = koinInject<ServiceClient>()
+    val state by api.sessionState.collectAsStateWithLifecycle()
+    val ready by api.isReadyForCommands.collectAsStateWithLifecycle()
+    val viewer = state as? SessionState.Connected ?: return null
+    if (!ready || viewer.dataConnectionState !is DataConnectionState.Authenticated ||
+        viewer.user?.userId.isNullOrBlank()
+    ) return null
+    // Scope just these requests to the viewer, without resetting the navigation tree.
+    return key(viewer, scopes) {
+        val scope = rememberCoroutineScope()
+        val session = remember {
+            FamilySession(api, scope, scopes) { api.isReadyForCommands.value && api.sessionState.value === viewer }
+        }
+        LaunchedEffect(session) { session.listen() }
+        val failed by session.failed.collectAsStateWithLifecycle()
+        if (failed) {
+            val close = { session.failed.value = false }
+            AlertDialog(
+                onDismissRequest = close,
+                text = { Text("Could not confirm the change. Check the current state before trying again.") },
+                confirmButton = { TextButton(onClick = close) { Text("OK") } },
+            )
+        }
+        session
+    }
+}
+
+@Composable
+internal fun libraryName(player: PlayerData): String? {
+    val session = LocalFamily.current ?: return null
+    if (player.externalSource != null) return "External"
+    val queue = player.queueInfo ?: return null
+    if (!queue.active || queue.itemCount == 0) return "None"
+    var label by remember(session, queue.id, queue.activeItemId) { mutableStateOf("Unknown") }
+    LaunchedEffect(session, queue.id, queue.activeItemId) {
+        session.watchProfile(queue.id) { label = it }
+    }
+    return label
+}
+
+@Composable
+internal fun ratingFor(track: Track): Rating? {
+    val session = LocalFamily.current ?: return null
+    if (!session.canRead) return null
+    val recording = track.recording() ?: return null
+    var rating by remember(session, recording) { mutableStateOf<Rating?>(null) }
+    LaunchedEffect(session, recording) {
+        val source = session.attach(recording)
+        try {
+            source.collect { rating = it }
+        } finally {
+            session.detach(recording)
+        }
+    }
+    return rating
+}
+
+internal fun Track.effectiveRating(rating: Rating?): Explicit? =
+    if (isExplicit && rating?.status != Explicit.CLEAN) Explicit.DETECTED else rating?.status
+
+internal fun String.withExplicit(status: Explicit?) = if (status?.marked == true) "🅴 $this" else this
+
+internal val PlayerData.playingRating: Explicit?
+    get() = queueInfo?.takeIf { it.active && it.activeItemId != null && externalSource == null }
+        ?.let { Explicit.parse(it.currentExplicit) }
+
+private val allowedTint = Color(0xFF22A65B)
+
+@Composable
+private fun RatingButton(
+    status: Explicit,
+    title: String,
+    enabled: Boolean,
+    tint: Color,
+    size: Dp,
+    save: () -> Unit,
+) {
+    var confirming by remember(status, enabled) { mutableStateOf(false) }
+    val label = when (status) {
+        Explicit.UNMARKED -> "Mark explicit"
+        Explicit.MANUAL -> "Undo explicit mark"
+        Explicit.DETECTED -> "Mark as clean for everyone"
+        Explicit.CLEAN -> "Restore automatic detection"
+    }
+    IconButton(
+        modifier = Modifier.size(size),
+        enabled = enabled,
+        onClick = { if (status == Explicit.DETECTED) confirming = true else save() },
+    ) {
+        Icon(
+            Icons.Filled.Explicit,
+            contentDescription = label,
+            tint = when (status) {
+                Explicit.CLEAN -> allowedTint
+                Explicit.DETECTED, Explicit.MANUAL -> Color(0xFFE5484D)
+                Explicit.UNMARKED -> tint.copy(alpha = 0.55f)
+            },
+        )
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(label) },
+            text = { Text("Allow “$title” on all guarded players? This overrides automatic flags for this recording, including metadata, title, version and lyrics.") },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; save() }) { Text("Mark as clean") }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+internal fun TrackRatingButton(track: Track, rating: Rating?) {
+    val session = LocalFamily.current ?: return
+    val recording = track.recording() ?: return
+    if (rating == null || rating.status != track.effectiveRating(rating) || !session.canEdit) return
+    val busy by session.busy.collectAsStateWithLifecycle()
+    key(session, recording, rating) {
+        RatingButton(rating.status, track.displayName, recording !in busy, MaterialTheme.colorScheme.onSurface, 44.dp) {
+            session.edit(recording, rating)
+        }
+    }
+}
+
+@Composable
+internal fun FamilyControls(player: PlayerData, tint: Color, size: Dp = 44.dp) {
+    val session = LocalFamily.current ?: return
+    val queue = player.queueInfo ?: return
+    if (player.externalSource != null) return
+    val busy by session.busy.collectAsStateWithLifecycle()
+    val available = session.canControl && queue.available && queue.id !in busy
+    val status = player.playingRating
+    val item = queue.activeItemId
+    if (status != null && item != null) {
+        key(session, queue.id, item) {
+            RatingButton(
+                status, queue.currentItem?.track?.displayName.orEmpty(),
+                available && (status.clean == null || session.canEdit), tint, size,
+            ) { session.editPlaying(queue.id, item, status) }
+        }
+    }
+    IconButton(
+        modifier = Modifier.size(size),
+        enabled = available,
+        onClick = { session.guard(queue.id, !queue.familyMode) },
+    ) {
+        Icon(
+            if (queue.familyMode) Icons.Outlined.ChildCare else Icons.Outlined.NoAccounts,
+            contentDescription = if (queue.familyMode) "Family Guard on, turn off" else "Family Guard off, turn on",
+            tint = if (queue.familyMode) allowedTint else tint,
+        )
+    }
+}

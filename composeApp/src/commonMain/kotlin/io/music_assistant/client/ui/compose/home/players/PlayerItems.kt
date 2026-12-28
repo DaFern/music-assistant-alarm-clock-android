@@ -21,6 +21,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -89,6 +91,11 @@ import io.music_assistant.client.ui.compose.common.PlayerColors
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.icons.AlbumIcon
 import io.music_assistant.client.ui.compose.common.icons.TrackIcon
+import io.music_assistant.client.ui.compose.common.FamilyControls
+import io.music_assistant.client.ui.compose.common.libraryName
+import io.music_assistant.client.ui.compose.common.playingRating
+import io.music_assistant.client.ui.compose.common.withExplicit
+import musicassistantclient.composeapp.generated.resources.queue_label
 import io.music_assistant.client.ui.compose.common.items.artistNavigation
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.inactive
@@ -227,7 +234,7 @@ fun CompactPlayerItem(
                         .basicMarquee()
                         .padding(start = marqueeFade)
                         .alphaOn(poweredOff || currentMedia?.title != null),
-                    text = trackName,
+                    text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -236,7 +243,9 @@ fun CompactPlayerItem(
                 )
                 // Powered off: no subtitle line.
                 if (!poweredOff) {
-                    (chapterName ?: currentMedia?.subtitle)?.let {
+                    val library = libraryName(item)?.let { "Library: $it" }
+                    listOfNotNull(chapterName ?: currentMedia?.subtitle, library)
+                        .joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
                         Text(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -281,14 +290,15 @@ fun CompactPlayerItem(
                 )
             }
         } else {
+            FamilyControls(item, colors.controlTint)
             if (!transportOnBar) {
                 PlayerControls(
                     playerData = item,
                     playerAction = playerAction,
-                    showAdditionalButtons = showAdditionalControls,
+                    showAdditionalButtons = false,
                     mainButtonSize = 48.dp,
-                    showSkip = onGroup == null || onSelectPlayer != null,
-                    showSkipBack = onSelectPlayer != null,
+                    showSkip = false,
+                    showSkipBack = false,
                     tint = colors.controlTint,
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
@@ -342,6 +352,7 @@ fun FullPlayerItem(
     bufferedAheadSecFlow: Flow<Double>? = null,
     lyricsAvailable: Boolean = false,
     onLyricsClick: () -> Unit = {},
+    onOpenQueue: (() -> Unit)? = null,
     // The quality pill and the speed pill only ask for their dialog; the dialogs themselves
     // live outside the pager so a page change cannot tear them down mid-gesture.
     onAudioChainClick: () -> Unit = {},
@@ -496,7 +507,7 @@ fun FullPlayerItem(
                     .basicMarquee()
                     .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
                     .alphaOn(poweredOff || currentMedia?.title != null),
-                text = trackName,
+                text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -872,13 +883,44 @@ fun FullPlayerItem(
             return@Column
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            libraryName(item)?.let {
+                Text(
+                    text = "Library: $it",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (lyricsAvailable) {
+                IconButton(modifier = Modifier.size(40.dp), onClick = onLyricsClick) {
+                    Icon(
+                        Icons.Outlined.Lyrics,
+                        contentDescription = stringResource(
+                            if (item.queueInfo?.currentItem?.track is PodcastEpisode) Res.string.cd_transcript
+                            else Res.string.cd_lyrics,
+                        ),
+                        tint = colors.controlTint,
+                    )
+                }
+            }
+        }
         // Favorite flag lives on the queue's current Track, not on the lightweight
         // `currentMedia`, so the heart reads from there.
         val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
-        val favoriteSlot = 48.dp // Material IconButton size; mirrored by the trailing spacer.
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        val spoken = currentTrack is Audiobook || currentTrack is PodcastEpisode
+        val extra = spoken || maxWidth >= 448.dp
+        val slots = if (extra) 9 else 7
+        val favoriteSlot = minOf(48.dp, (maxWidth - 12.dp) / slots)
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (canFavoriteStream) {
@@ -905,35 +947,23 @@ fun FullPlayerItem(
             } else {
                 Spacer(Modifier.size(favoriteSlot)) // keep controls centered when heart is hidden
             }
+            FamilyControls(item, controlTint, favoriteSlot)
             PlayerControls(
                 playerData = item,
                 playerAction = playerAction,
-                mainButtonSize = 60.dp,
+                mainButtonSize = favoriteSlot + 12.dp,
+                showAdditionalButtons = extra,
+                buttonSpacing = 0.dp,
+                sideButtonSize = favoriteSlot,
                 tint = controlTint,
                 chapterProgressEnabled = chapterProgressEnabled,
             )
-            // Mirrors the heart slot: lyrics button when available, else a spacer
-            // so the transport controls stay centered.
-            if (lyricsAvailable) {
-                IconButton(
-                    modifier = Modifier.size(favoriteSlot),
-                    onClick = onLyricsClick,
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Lyrics,
-                        contentDescription = stringResource(
-                            if (item.queueInfo?.currentItem?.track is PodcastEpisode) {
-                                Res.string.cd_transcript
-                            } else {
-                                Res.string.cd_lyrics
-                            },
-                        ),
-                        tint = colors.controlTint,
-                    )
+            if (onOpenQueue != null) {
+                IconButton(modifier = Modifier.size(favoriteSlot), onClick = onOpenQueue) {
+                    Icon(Icons.Default.QueueMusic, stringResource(Res.string.queue_label), tint = controlTint)
                 }
-            } else {
-                Spacer(Modifier.size(favoriteSlot))
             }
+        }
         }
     }
 }

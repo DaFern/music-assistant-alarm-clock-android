@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ServerQueue(
     @SerialName("queue_id") val queueId: String,
-    // @SerialName("active") val active: Boolean,
+    @SerialName("active") val active: Boolean = false,
     // @SerialName("display_name") val displayName: String,
     @SerialName("available") val available: Boolean = false,
     @SerialName("items") val items: Int? = null,
@@ -78,6 +78,8 @@ data class ServerQueue(
 /** The keys of the free-form `extra_attributes` map that the client reads; the rest are ignored. */
 @Serializable
 data class ServerQueueExtraAttributes(
+    @SerialName("family_mode") val familyMode: Boolean = false,
+    @SerialName("current_explicit") val currentExplicit: String? = null,
     /**
      * True while the server runs a play action on the queue (`play_media`, `play_index`, ...),
      * from any client. The server pushes a queue update when it turns on and when it turns off.

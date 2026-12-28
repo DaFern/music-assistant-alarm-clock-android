@@ -44,6 +44,9 @@ data class QueueInfo(
      * current: every item counts as played. The server clears it when playback starts again.
      */
     val ended: Boolean = false,
+    val active: Boolean = false,
+    val familyMode: Boolean = false,
+    val currentExplicit: String? = null,
 )
 
 /** Id of the item that plays now. Null when nothing is current, also after the queue [QueueInfo.ended]. */

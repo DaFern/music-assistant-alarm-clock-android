@@ -52,8 +52,8 @@ class RpcEngine(
 ) {
     private val logger = Logger.withTag("Session.RpcEngine")
 
-    private val pendingResponses =
-        AtomicReference<Map<String, (Result<Answer>) -> Unit>>(emptyMap())
+    private class Pending(val privateCall: Boolean, val deliver: (Result<Answer>) -> Unit)
+    private val pendingResponses = AtomicReference<Map<String, Pending>>(emptyMap())
 
     // Accumulated partial results: message_id -> list of result items received so far.
     private val partialResults =
@@ -96,23 +96,23 @@ class RpcEngine(
 
         val answer = Answer(finalMessage)
         if (answer.json.containsKey("error_code")) {
-            logger.e { "RPC error for message $messageId: $answer" }
+            if (!callback.privateCall) logger.e { "RPC error for message $messageId: $answer" }
             val errorCode = answer.json["error_code"]?.jsonPrimitive?.intOrNull
             if (errorCode == ERROR_CODE_AUTH_REQUIRED) {
                 onAuthError()
-            } else {
+            } else if (!callback.privateCall) {
                 answer.json["details"]?.jsonPrimitive?.contentOrNull
                     ?.takeIf { it.isNotBlank() }
                     ?.let(onError)
             }
         }
-        callback.invoke(Result.success(answer))
+        callback.deliver(Result.success(answer))
         return true
     }
 
     /** Register a pending request callback by message_id. */
-    fun registerCallback(messageId: String, callback: (Result<Answer>) -> Unit) {
-        pendingResponses.update { it + (messageId to callback) }
+    fun registerCallback(messageId: String, privateCall: Boolean = false, callback: (Result<Answer>) -> Unit) {
+        pendingResponses.update { it + (messageId to Pending(privateCall, callback)) }
     }
 
     /**
@@ -133,7 +133,7 @@ class RpcEngine(
         if (pending.isEmpty()) return
         logger.i { "Failing ${pending.size} pending request(s): ${cause.message}" }
         val failure = Result.failure<Answer>(cause)
-        pending.values.forEach { it.invoke(failure) }
+        pending.values.forEach { it.deliver(failure) }
     }
 
     private companion object {

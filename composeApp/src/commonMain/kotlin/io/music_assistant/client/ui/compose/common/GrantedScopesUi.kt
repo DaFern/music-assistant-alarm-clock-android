@@ -19,5 +19,6 @@ val LocalGrantedScopes = compositionLocalOf { GrantedScopes.NONE }
 @Composable
 fun ProvideGrantedScopes(content: @Composable () -> Unit) {
     val scopes by koinInject<MainDataSource>().grantedScopes.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalGrantedScopes provides scopes, content)
+    val family = rememberFamilySession(scopes)
+    CompositionLocalProvider(LocalGrantedScopes provides scopes, LocalFamily provides family, content = content)
 }

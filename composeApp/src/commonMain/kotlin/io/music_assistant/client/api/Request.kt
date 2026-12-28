@@ -28,6 +28,14 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import io.music_assistant.client.data.model.client.items.Track as TrackItem
 
+internal val Request.isFamilyRequest: Boolean
+    get() = when (command) {
+        "player_queues/family_mode", "player_queues/mark_explicit",
+        "player_queues/track_ratings", "player_queues/mark_track_explicit",
+        "player_queues/playback_profile" -> true
+        else -> false
+    }
+
 /**
  * Shared `library_items` list filters that apply to every media type: music
  * provider `instance_id`s and genre library ids. Each is emitted only when

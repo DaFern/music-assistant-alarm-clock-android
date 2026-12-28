@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Speaker
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -86,6 +87,7 @@ import io.music_assistant.client.ui.compose.home.players.DspSettingsViewModel
 import io.music_assistant.client.ui.compose.home.players.PlayerSheetStart
 import io.music_assistant.client.ui.compose.home.players.PlayersPager
 import io.music_assistant.client.ui.compose.home.players.QueueDjViewModel
+import io.music_assistant.client.ui.compose.home.players.offersGrouping
 import io.music_assistant.client.ui.compose.home.players.RemoteVolumeOverlay
 import io.music_assistant.client.ui.compose.home.players.SelectPlayerSheet
 import io.music_assistant.client.ui.compose.home.players.contentDescription
@@ -150,6 +152,7 @@ import musicassistantclient.composeapp.generated.resources.volume_keys_setting_o
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
+import musicassistantclient.composeapp.generated.resources.group
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -472,9 +475,27 @@ fun MainNavigationRoot(
             )
         }.orEmpty()
 
+        val selected = (playersState as? HomeScreenViewModel.PlayersState.Data)?.selectedPlayer
+        val groupTarget = selected?.takeIf { it.offersGrouping }
+        val (discover, search) = navigationItems.first().items
+        val group = NavigationItem(
+            selected = false,
+            enabled = groupTarget != null,
+            onClick = { groupTarget?.let { playerSheet = PlayerSheetStart.Group(it.playerId) } },
+            icon = vectorResource(Res.drawable.group),
+            label = "Group",
+        )
+        val speaker = playSelectionItem ?: NavigationItem(
+            selected = false,
+            enabled = playersState is HomeScreenViewModel.PlayersState.Data,
+            onClick = { playerSheet = PlayerSheetStart.Players },
+            icon = Icons.Default.Speaker,
+            label = "Speaker",
+        )
         AdaptiveNavigationBarLayout(
             appName = stringResource(Res.string.app_name),
             sections = navigationItems,
+            phoneItems = listOf(discover, group, speaker, search),
             // The full player has its own transport and player chip, so the bar keeps to navigation.
             trailingItem = playSelectionItem.takeUnless { playerExpanded },
             playbackItems = if (playerExpanded) emptyList() else playbackItems,

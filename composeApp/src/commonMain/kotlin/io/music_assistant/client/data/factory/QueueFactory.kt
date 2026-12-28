@@ -25,6 +25,9 @@ class QueueFactory(
     fun create(server: ServerQueue): QueueInfo = with(server) {
         QueueInfo(
             id = queueId,
+            active = active,
+            familyMode = extraAttributes?.familyMode == true,
+            currentExplicit = extraAttributes?.currentExplicit,
             available = available,
             currentIndex = currentIndex,
             itemCount = items,

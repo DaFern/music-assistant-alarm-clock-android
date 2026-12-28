@@ -99,6 +99,7 @@ import sh.calvin.reorderable.ReorderableColumn
 fun AdaptiveNavigationBarLayout(
     appName: String,
     sections: List<Section>,
+    phoneItems: List<NavigationItem>? = null,
     trailingItem: NavigationItem? = null,
     playbackItems: List<PlaybackItem> = emptyList(),
     showNavigation: Boolean = true,
@@ -141,6 +142,7 @@ fun AdaptiveNavigationBarLayout(
         BarWithDrawerLayout(
             appName = appName,
             sections = sections,
+            phoneItems = phoneItems,
             trailingItem = trailingItem,
             playbackItems = playbackItems,
             showNavigation = showNavigation,
@@ -227,6 +229,7 @@ private fun RailLayout(
 private fun BarWithDrawerLayout(
     appName: String,
     sections: List<Section>,
+    phoneItems: List<NavigationItem>?,
     trailingItem: NavigationItem?,
     playbackItems: List<PlaybackItem>,
     showNavigation: Boolean,
@@ -307,9 +310,11 @@ private fun BarWithDrawerLayout(
             )
             val barItems = buildList {
                 add(menuItem)
-                addAll(sections.first().items.take(maxNavigationBarItems))
-                if (trailingItem != null) {
-                    add(trailingItem)
+                if (verticalBarArea == null && phoneItems != null) {
+                    addAll(phoneItems)
+                } else {
+                    addAll(sections.first().items.take(maxNavigationBarItems))
+                    if (trailingItem != null) add(trailingItem)
                 }
             }
 
@@ -622,6 +627,7 @@ private val DragHandleSize = 20.dp
 @Composable
 private fun RowScope.NavigationBarItem(item: NavigationItem) {
     NavigationBarItem(
+        enabled = item.enabled,
         modifier = Modifier.clearAndSetSemantics {
             role = Role.Tab
             selected = item.selected

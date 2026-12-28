@@ -61,6 +61,8 @@ fun PlayerControls(
     playerAction: (PlayerData, PlayerAction) -> Unit,
     showAdditionalButtons: Boolean = true,
     mainButtonSize: Dp,
+    buttonSpacing: Dp = 8.dp,
+    sideButtonSize: Dp? = null,
     showSkip: Boolean = true,
     showSkipBack: Boolean = true,
     tint: Color = MaterialTheme.colorScheme.primary,
@@ -77,11 +79,11 @@ fun PlayerControls(
     // A live input never ends, so shuffle and repeat have nothing to act on.
     val isLiveInput = queue?.currentItem?.track is AudioSource
     val skipForwardEnabled = transport.skipForwardEnabled
-    val smallButtonSize = (mainButtonSize.value * 0.6).dp
+    val smallButtonSize = sideButtonSize ?: (mainButtonSize.value * 0.6).dp
     Row(
         modifier = modifier
             .wrapContentSize(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(buttonSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAdditionalButtons) {

@@ -72,6 +72,10 @@ import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.items.AppMediaItem
 import io.music_assistant.client.data.model.client.items.Audiobook
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.repository.Explicit
+import io.music_assistant.client.ui.compose.common.effectiveRating
+import io.music_assistant.client.ui.compose.common.ratingFor
+import io.music_assistant.client.ui.compose.common.withExplicit
 import io.music_assistant.client.data.model.client.items.image
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
@@ -533,7 +537,13 @@ fun Queue(
                                             ) {
                                                 Text(
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    text = item.track.displayName,
+                                                    text = item.track.displayName.withExplicit(
+                                                        if (isCurrent && item.id == info.currentItem?.id) {
+                                                            Explicit.parse(info.currentExplicit)
+                                                        } else {
+                                                            (item.track as? Track)?.let { it.effectiveRating(ratingFor(it)) }
+                                                        },
+                                                    ),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     color = MaterialTheme.colorScheme.secondary,
