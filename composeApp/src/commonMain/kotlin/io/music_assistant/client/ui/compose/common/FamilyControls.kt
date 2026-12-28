@@ -105,8 +105,16 @@ internal fun Track.effectiveRating(rating: Rating?): Explicit? =
 internal fun String.withExplicit(status: Explicit?) = if (status?.marked == true) "🅴 $this" else this
 
 internal val PlayerData.playingRating: Explicit?
-    get() = queueInfo?.takeIf { it.active && it.activeItemId != null && externalSource == null }
-        ?.let { Explicit.parse(it.currentExplicit) }
+    get() {
+        val queue = queueInfo ?: return null
+        val currentId = queue.activeItemId ?: return null
+        if (!queue.active || externalSource != null) return null
+        // Player and queue pushes are independent. Do not put an edit for the next
+        // recording beside the previous title while the two updates are in flight.
+        val displayedId = player.currentMedia?.queueItemId
+        if (displayedId != null && currentId != displayedId) return null
+        return Explicit.parse(queue.currentExplicit)
+    }
 
 private val allowedTint = Color(0xFF22A65B)
 

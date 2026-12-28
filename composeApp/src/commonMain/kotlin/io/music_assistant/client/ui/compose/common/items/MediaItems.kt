@@ -302,6 +302,7 @@ internal fun TrackGridItem(
 ) {
     val rating = ratingFor(item)
     GridItem(
+        hasChildControl = rating != null,
         modifier = modifier,
         description = contentDescription(item),
         onClick = { onClick(item) },

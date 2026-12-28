@@ -23,10 +23,11 @@ fun GridItem(
     description: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    hasChildControl: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(
-        modifier = Modifier.clearAndSetSemantics {
+        modifier = if (hasChildControl) Modifier else Modifier.clearAndSetSemantics {
             if (description != null) {
                 contentDescription = description
             }

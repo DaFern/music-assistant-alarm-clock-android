@@ -914,56 +914,55 @@ fun FullPlayerItem(
         // `currentMedia`, so the heart reads from there.
         val currentTrack = item.queueInfo?.currentItem?.track as? AppMediaItem
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        val spoken = currentTrack is Audiobook || currentTrack is PodcastEpisode
-        val extra = spoken || maxWidth >= 448.dp
-        val slots = if (extra) 9 else 7
-        val favoriteSlot = minOf(48.dp, (maxWidth - 12.dp) / slots)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (canFavoriteStream) {
-                // Radio favourite adds the on-air song to the library; the queue's `favorite`
-                // flag is the station's, not the song's, so there is no "already favourited"
-                // state and the heart always renders un-filled.
-                IconButton(
-                    modifier = Modifier.size(favoriteSlot),
-                    onClick = { onFavoriteStreamClick(item) },
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FavoriteBorder,
-                        contentDescription = stringResource(Res.string.cd_favorite),
+            val spoken = currentTrack is Audiobook || currentTrack is PodcastEpisode
+            val extra = spoken || maxWidth >= 448.dp
+            // Spoken content has two seek controls but no recording-rating button.
+            val slots = if (spoken) 8 else if (extra) 9 else 7
+            val slot = minOf(48.dp, (maxWidth - 14.dp) / slots)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (canFavoriteStream) {
+                    // Radio favourites target the on-air song rather than the station.
+                    IconButton(
+                        modifier = Modifier.size(slot),
+                        onClick = { onFavoriteStreamClick(item) },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.FavoriteBorder,
+                            contentDescription = stringResource(Res.string.cd_favorite),
+                            tint = colors.controlTint,
+                        )
+                    }
+                } else if (currentTrack?.canBeFavorited == true && onFavoriteChange != null) {
+                    PlayerFavoriteButton(
+                        item = currentTrack,
                         tint = colors.controlTint,
+                        onFavoriteChange = onFavoriteChange,
+                        modifier = Modifier.size(slot),
                     )
+                } else {
+                    Spacer(Modifier.size(slot))
                 }
-            } else if (currentTrack?.canBeFavorited == true && onFavoriteChange != null) {
-                PlayerFavoriteButton(
-                    item = currentTrack,
-                    tint = colors.controlTint,
-                    onFavoriteChange = onFavoriteChange,
-                    modifier = Modifier.size(favoriteSlot),
+                FamilyControls(item, controlTint, slot)
+                PlayerControls(
+                    playerData = item,
+                    playerAction = playerAction,
+                    mainButtonSize = slot + 12.dp,
+                    showAdditionalButtons = extra,
+                    buttonSpacing = 0.dp,
+                    sideButtonSize = slot,
+                    tint = controlTint,
+                    chapterProgressEnabled = chapterProgressEnabled,
                 )
-            } else {
-                Spacer(Modifier.size(favoriteSlot)) // keep controls centered when heart is hidden
-            }
-            FamilyControls(item, controlTint, favoriteSlot)
-            PlayerControls(
-                playerData = item,
-                playerAction = playerAction,
-                mainButtonSize = favoriteSlot + 12.dp,
-                showAdditionalButtons = extra,
-                buttonSpacing = 0.dp,
-                sideButtonSize = favoriteSlot,
-                tint = controlTint,
-                chapterProgressEnabled = chapterProgressEnabled,
-            )
-            if (onOpenQueue != null) {
-                IconButton(modifier = Modifier.size(favoriteSlot), onClick = onOpenQueue) {
-                    Icon(Icons.Default.QueueMusic, stringResource(Res.string.queue_label), tint = controlTint)
+                if (onOpenQueue != null) {
+                    IconButton(modifier = Modifier.size(slot), onClick = onOpenQueue) {
+                        Icon(Icons.Default.QueueMusic, stringResource(Res.string.queue_label), tint = controlTint)
+                    }
                 }
             }
-        }
         }
     }
 }
