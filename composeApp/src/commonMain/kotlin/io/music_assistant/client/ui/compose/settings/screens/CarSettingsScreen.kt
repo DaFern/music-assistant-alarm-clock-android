@@ -1,6 +1,8 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
+import io.music_assistant.client.ui.utils.LocalTelevision
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,19 +88,19 @@ fun CarSettingsScreen(
         var showDsp by remember { mutableStateOf(false) }
         SettingsSection {
             OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvFocus(),
                 onClick = { showTabs = true },
             ) { Text(stringResource(Res.string.settings_car_tabs)) }
             Spacer(Modifier.size(8.dp))
             OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvFocus(),
                 onClick = { showSheet = true },
             ) { Text(stringResource(Res.string.settings_car_item_actions)) }
             // The car DSP actions save player settings, which needs `config.players.write`.
             if (LocalGrantedScopes.current.canConfigurePlayers) {
                 Spacer(Modifier.size(8.dp))
                 OutlinedButton(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tvFocus(),
                     onClick = { showDsp = true },
                 ) { Text(stringResource(Res.string.settings_car_dsp)) }
             }
@@ -132,8 +135,16 @@ private fun CarItemActionsSheet(
     onEnqueue: () -> Unit,
     onBulk: (ItemKind) -> Unit,
 ) {
-    ModalBottomSheet(modifier = Modifier.boundedModalSheet(), onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+    AdaptiveSheet(onDismiss, fullScreen = false, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            onDismissRequest = onDismiss,
+            content = body,
+        )
+    }) {
+        Column(Modifier.fillMaxWidth().then(
+            if (LocalTelevision.current) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+        ).padding(bottom = 24.dp)) {
             Text(
                 text = stringResource(Res.string.settings_car_item_actions),
                 style = MaterialTheme.typography.titleMedium,
@@ -160,7 +171,7 @@ private fun SheetRow(text: String, onClick: () -> Unit) {
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .tvFocus().clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 16.dp),
     )
 }
@@ -203,7 +214,7 @@ private fun CarEnqueueActionDialog(viewModel: CarActionsViewModel, onDismiss: ()
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(modifier = Modifier.tvFocus(), onClick = {
                 carPlayableKinds.forEach { kind ->
                     selection[kind]?.let { viewModel.savePlayableClickAction(kind, it) }
                 }
@@ -211,7 +222,7 @@ private fun CarEnqueueActionDialog(viewModel: CarActionsViewModel, onDismiss: ()
             }) { Text(stringResource(Res.string.default_click_dialog_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }
@@ -261,8 +272,8 @@ private fun CarBulkActionsDialog(
                             .padding(top = 8.dp, end = 8.dp),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
-                        TextButton(onClick = {
+                        TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
+                        TextButton(modifier = Modifier.tvFocus(), onClick = {
                             viewModel.saveBrowsableBulkActions(
                                 kind,
                                 working.filter { it.second }.map { it.first },

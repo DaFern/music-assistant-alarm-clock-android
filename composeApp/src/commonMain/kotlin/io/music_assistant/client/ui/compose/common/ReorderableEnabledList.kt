@@ -2,6 +2,7 @@
 
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -96,6 +97,7 @@ fun <T> ReorderableEnabledList(
                     // Enforce min=1 enabled unless caller opts out.
                     val canToggle = canDisableLast || enabled.not() || enabledCount > 1
                     Switch(
+                        modifier = Modifier.tvFocus(tint = false),
                         checked = enabled,
                         enabled = canToggle,
                         onCheckedChange = { newEnabled ->

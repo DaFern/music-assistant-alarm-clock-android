@@ -1,7 +1,11 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -155,6 +159,7 @@ fun CompactPlayerItem(
     // Grouping goes into the player chip if there is one ([onSelectPlayer]), else before Play, in place of Next.
     // A player without grouping shows neither.
     onGroup: (() -> Unit)? = null,
+    informationOnly: Boolean = false,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -239,7 +244,7 @@ fun CompactPlayerItem(
                     text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (informationOnly) LocalContentColor.current else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -256,7 +261,7 @@ fun CompactPlayerItem(
                                 .padding(start = marqueeFade),
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (informationOnly) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -276,13 +281,28 @@ fun CompactPlayerItem(
             }
         }
 
+        if (informationOnly) {
+            Column(Modifier.fillMaxWidth(0.34f), horizontalAlignment = Alignment.End) {
+                val status = when {
+                    item.player.isPoweredOff -> "Off"
+                    item.player.isAnnouncing -> "Announcing"
+                    item.player.isPlaying -> "Playing"
+                    currentMedia == null -> "Idle"
+                    else -> "Paused"
+                }
+                val guarded = !item.player.isPoweredOff && item.externalSource == null && item.queueInfo?.familyMode == true
+                Text(if (guarded) "$status · Family Guard" else status, style = MaterialTheme.typography.labelLarge)
+                Text(item.player.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            return@Row
+        }
         onGroup?.takeIf { onSelectPlayer == null && item.offersGrouping }?.let {
             GroupButton(player = item, onClick = it, tint = colors.controlTint)
         }
 
         if (item.player.isPoweredOff) {
             IconButton(
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(48.dp).tvFocus(),
                 onClick = { playerAction(item, PlayerAction.SetPower(true)) },
             ) {
                 Icon(
@@ -320,6 +340,15 @@ fun CompactPlayerItem(
                     onSelectPlayer = onSelectPlayer,
                     onGroup = onGroup,
                 )
+            }
+        }
+    }
+    if (informationOnly && !item.player.isPoweredOff) {
+        currentMedia?.duration?.takeIf { it > 0 }?.let { duration ->
+            val position = positionState?.value ?: item.queueInfo?.elapsedTime ?: 0.0
+            val ink = LocalContentColor.current
+            Box(Modifier.fillMaxWidth().height(3.dp).background(ink.copy(alpha = 0.18f))) {
+                Box(Modifier.fillMaxWidth((position / duration).toFloat().coerceIn(0f, 1f)).height(3.dp).background(ink))
             }
         }
     }
@@ -373,6 +402,7 @@ fun FullPlayerItem(
     // The chooser for a multi-artist track lives in the dialog host, outside the pager.
     onChooseArtist: () -> Unit = {},
     tvTransportFocus: FocusRequester? = null,
+    tvActions: Modifier = Modifier,
 ) {
     val currentMedia = item.player.currentMedia
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -475,12 +505,12 @@ fun FullPlayerItem(
         val titleTrack = (item.queueInfo?.currentItem?.track as? Track)?.takeIf { !poweredOff }
         // The title does the overflow's "Go to track".
         // Remembered: the position tick recomposes this item several times a second.
-        val onTitleClick = remember(titleTrack, navigateToItem) {
-            titleTrack?.let { track -> { navigateToItem(track) } }
+        val onTitleClick = remember(titleTrack, navigateToItem, tvTransportFocus) {
+            titleTrack?.takeIf { tvTransportFocus == null }?.let { track -> { navigateToItem(track) } }
         }
         val goToTrackLabel = stringResource(Res.string.action_go_to_track)
         // The artist line does the overflow's "Go to artist"; a chapter name in that line has no artist.
-        val artists = titleTrack?.takeIf { currentChapter == null }?.artists.orEmpty()
+        val artists = titleTrack?.takeIf { currentChapter == null && tvTransportFocus == null }?.artists.orEmpty()
         val onSubtitleClick = remember(artists, navigateToItem, onChooseArtist) {
             artistNavigation(artists, navigateToItem) { onChooseArtist() }
         }
@@ -531,9 +561,13 @@ fun FullPlayerItem(
                         libraryName(item)?.let {
                             Text(it, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            tvActions.focusRestorer().focusGroup(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             if (canFavoriteStream) {
-                                IconButton(onClick = { onFavoriteStreamClick(item) }) {
+                                IconButton(modifier = Modifier.tvFocus(), onClick = { onFavoriteStreamClick(item) }) {
                                     Icon(Icons.Outlined.FavoriteBorder, stringResource(Res.string.cd_favorite))
                                 }
                             } else if (currentTrack?.canBeFavorited == true && onFavoriteChange != null) {
@@ -546,7 +580,7 @@ fun FullPlayerItem(
                             }
                             FamilyControls(item, controlTint, 48.dp)
                             if (lyricsAvailable) {
-                                IconButton(onClick = onLyricsClick) {
+                                IconButton(modifier = Modifier.tvFocus(), onClick = onLyricsClick) {
                                     Icon(
                                         Icons.Outlined.Lyrics,
                                         stringResource(
@@ -776,7 +810,7 @@ fun FullPlayerItem(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(colors.controlTint)
-                                    .clickable(onClick = onPlaybackSpeedClick)
+                                    .tvFocus().clickable(onClick = onPlaybackSpeedClick)
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                             ) {
                                 Text(
@@ -804,7 +838,7 @@ fun FullPlayerItem(
                                             colors.controlTint
                                         },
                                     )
-                                    .clickable(enabled = tier != null, onClick = onAudioChainClick)
+                                    .tvFocus().clickable(enabled = tier != null, onClick = onAudioChainClick)
                                     .padding(horizontal = 8.dp, vertical = 2.dp),
                             ) {
                                 Text(
@@ -835,7 +869,7 @@ fun FullPlayerItem(
                                 icon = Icons.Default.Waves,
                                 contentDescription = stringResource(Res.string.cd_ambient_sound_on),
                                 background = colors.controlTint,
-                                action = Modifier.clickable(onClick = it),
+                                action = Modifier.tvFocus().clickable(onClick = it),
                             )
                         }
                     }
@@ -855,7 +889,7 @@ fun FullPlayerItem(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable(
+                        modifier = Modifier.tvFocus().clickable(
                             enabled = timeLeft != null,
                             onClickLabel = stringResource(
                                 when (nextLabel) {
@@ -885,7 +919,8 @@ fun FullPlayerItem(
                     mainButtonModifier = Modifier.focusRequester(tvTransportFocus),
                     mainButtonSize = 68.dp,
                     sideButtonSize = 52.dp,
-                    buttonSpacing = 14.dp,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    buttonSpacing = 16.dp,
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
             }
@@ -896,7 +931,7 @@ fun FullPlayerItem(
         // sized to match the play/pause control.
         if (poweredOff) {
             IconButton(
-                modifier = Modifier.size(60.dp),
+                modifier = Modifier.size(60.dp).tvFocus(),
                 onClick = { playerAction(item, PlayerAction.SetPower(true)) },
             ) {
                 Icon(
@@ -924,7 +959,7 @@ fun FullPlayerItem(
                 )
             }
             if (lyricsAvailable) {
-                IconButton(modifier = Modifier.size(40.dp), onClick = onLyricsClick) {
+                IconButton(modifier = Modifier.size(40.dp).tvFocus(), onClick = onLyricsClick) {
                     Icon(
                         Icons.Outlined.Lyrics,
                         contentDescription = stringResource(
@@ -952,7 +987,7 @@ fun FullPlayerItem(
                 if (canFavoriteStream) {
                     // Radio favourites target the on-air song rather than the station.
                     IconButton(
-                        modifier = Modifier.size(slot),
+                        modifier = Modifier.size(slot).tvFocus(),
                         onClick = { onFavoriteStreamClick(item) },
                     ) {
                         Icon(
@@ -983,7 +1018,7 @@ fun FullPlayerItem(
                     chapterProgressEnabled = chapterProgressEnabled,
                 )
                 if (onOpenQueue != null) {
-                    IconButton(modifier = Modifier.size(slot), onClick = onOpenQueue) {
+                    IconButton(modifier = Modifier.size(slot).tvFocus(), onClick = onOpenQueue) {
                         Icon(Icons.Default.QueueMusic, stringResource(Res.string.queue_label), tint = controlTint)
                     }
                 }
@@ -1006,7 +1041,7 @@ private fun PlayerTrackInfo(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             modifier = Modifier.fillMaxWidth()
-                .then(onTitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                .then(onTitleClick?.let { Modifier.tvFocus().clickable(onClick = it) } ?: Modifier)
                 .fadingEdges()
                 .basicMarquee()
                 .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
@@ -1031,7 +1066,7 @@ private fun PlayerTrackInfo(
             // Reserve the line, but never marquee a blank radio subtitle: it can crash HWUI.
             Text(
                 modifier = Modifier.fillMaxWidth()
-                    .then(onSubtitleClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                    .then(onSubtitleClick?.let { Modifier.tvFocus().clickable(onClick = it) } ?: Modifier)
                     .conditional(!subtitle.isNullOrBlank()) {
                         fadingEdges().basicMarquee().padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
                     }
@@ -1109,7 +1144,7 @@ private fun ChapterProgressPill(enabled: Boolean, tint: Color, onChange: (Boolea
         contentDescription = stringResource(Res.string.cd_chapter_progress),
         background = background,
         iconTint = if (enabled) background.contrastingContent() else MaterialTheme.colorScheme.onSurfaceVariant,
-        action = Modifier.toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
+        action = Modifier.tvFocus().toggleable(value = enabled, role = Role.Switch, onValueChange = onChange),
     )
 }
 

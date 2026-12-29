@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -130,14 +132,17 @@ fun SelectPlayerSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
 
-    ModalBottomSheet(
-        modifier = Modifier.boundedModalSheet(),
-        sheetState = sheetState,
-        onDismissRequest = onDismissRequest,
-        // The lists draw behind the bottom inset and pad their end instead (sheetListPadding),
-        // so the last row does not stop above an empty band.
-        contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top) },
-    ) {
+    AdaptiveSheet(onDismissRequest, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            sheetState = sheetState,
+            onDismissRequest = onDismissRequest,
+            // The lists draw behind the bottom inset and pad their end instead (sheetListPadding),
+            // so the last row does not stop above an empty band.
+            contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top) },
+            content = body,
+        )
+    }) {
         SnapToHeightLayout(thresholdRatio = 0.6) {
             var showGroupSettings by remember { mutableStateOf((start as? PlayerSheetStart.Group)?.playerId) }
             val groupPlayer = showGroupSettings?.let { players.byId(it) }
@@ -194,7 +199,7 @@ private fun PlayerLayout(
                     ),
                 ),
             ) { onClick ->
-                IconButton(onClick = onClick) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = onClick) {
                     Icon(
                         imageVector = Icons.Default.MoreVert,
                         contentDescription = stringResource(Res.string.cd_more),
@@ -294,7 +299,7 @@ private fun SheetHeader(
             overflow = TextOverflow.Ellipsis,
         )
         actions()
-        IconButton(onClick = onClose) {
+        IconButton(modifier = Modifier.tvFocus(), onClick = onClose) {
             Icon(
                 imageVector = Icons.Default.Close,
                 contentDescription = stringResource(Res.string.cd_close),
@@ -394,7 +399,7 @@ private fun PlayerSelection(
                             color = borderColor,
                             shape = plateShape,
                         )
-                        .selectable(
+                        .tvFocus().selectable(
                             selected = selected,
                             enabled = item.player.isSelectable,
                             onClick = {
@@ -451,7 +456,7 @@ private fun PlayerSelection(
                     }
 
                     item.mainTransport().takeIf { it.enabled }?.let { main ->
-                        IconButton(onClick = { onTransportAction(item, main.action) }) {
+                        IconButton(modifier = Modifier.tvFocus(), onClick = { onTransportAction(item, main.action) }) {
                             Icon(
                                 imageVector = main.button.icon,
                                 contentDescription = stringResource(main.button.label),

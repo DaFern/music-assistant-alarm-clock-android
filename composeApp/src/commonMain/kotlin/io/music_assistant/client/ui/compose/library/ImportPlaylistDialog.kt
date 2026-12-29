@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,7 +93,7 @@ fun ImportPlaylistDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .toggleable(value = checked, role = Role.Checkbox) {
+                                .tvFocus().toggleable(value = checked, role = Role.Checkbox) {
                                     deselected = if (it) deselected - source.value else deselected + source.value
                                 },
                             verticalAlignment = Alignment.CenterVertically,
@@ -109,7 +110,7 @@ fun ImportPlaylistDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .selectable(selected = policy == matchPolicy, role = Role.RadioButton) {
+                                    .tvFocus().selectable(selected = policy == matchPolicy, role = Role.RadioButton) {
                                         matchPolicy = policy
                                     }
                                     .padding(vertical = 4.dp),
@@ -132,6 +133,7 @@ fun ImportPlaylistDialog(
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = {
                     onImport(
                         sources.map { it.value }.filterNot { it in deselected }.toSet(),
@@ -143,7 +145,7 @@ fun ImportPlaylistDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
         },
     )
 }

@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players.share
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -41,7 +42,7 @@ fun SharedDeviceInfo(
             .testTag("SharedDeviceInfo")
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
             // Always clickable: the cover also keeps taps away from the controls under it.
-            .clickable(onClick = onOpenTarget),
+            .tvFocus().clickable(onClick = onOpenTarget),
         contentAlignment = Alignment.Center,
     ) {
         Text(

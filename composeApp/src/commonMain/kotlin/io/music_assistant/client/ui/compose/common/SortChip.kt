@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ fun SortChip(
 
     Box {
         FilterChip(
+            modifier = Modifier.tvFocus(tint = false),
             selected = true,
             onClick = { expanded = true },
             label = { Text(currentSort.field.localizedName()) },
@@ -77,6 +79,7 @@ fun SortDropdownMenu(
         offers.forEach { offer ->
             val field = offer.field
             DropdownMenuItem(
+                modifier = Modifier.tvFocus(),
                 text = { Text(field.localizedName()) },
                 onClick = {
                     onDismissRequest()

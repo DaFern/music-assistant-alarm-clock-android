@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -47,7 +48,7 @@ fun <T> FilterAction(
     IconButton(
         modifier = Modifier.semantics {
             toggleableState = ToggleableState(active)
-        },
+        }.tvFocus(),
         onClick = { showFilterSheet = true },
     ) {
         Icon(
@@ -75,7 +76,7 @@ fun <T> FilterAction(
             if (canReset(it)) {
                 TextButton(
                     onClick = { onReset(it) },
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp).tvFocus(),
                 ) {
                     Text(
                         text = stringResource(Res.string.filter_reset),

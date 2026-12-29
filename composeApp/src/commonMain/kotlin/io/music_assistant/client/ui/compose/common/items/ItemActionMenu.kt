@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,6 +31,7 @@ fun ItemActionMenuItems(
     actions.forEachIndexed { index, action ->
         val title = stringResource(action.title(clickContext))
         DropdownMenuItem(
+            modifier = Modifier.tvFocus(),
             text = { Text(title) },
             onClick = { onAction(action) },
             leadingIcon = {

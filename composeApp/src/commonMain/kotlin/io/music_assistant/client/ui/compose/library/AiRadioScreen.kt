@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,7 +65,7 @@ fun AiRadioScreen(
             TopAppBar(
                 title = { Text(stringResource(Res.string.ai_radio_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(modifier = Modifier.tvFocus(), onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(Res.string.common_back),
@@ -144,7 +145,7 @@ private fun StationRow(
         prefixContent = { AiRadioStationImage(url = artworkUrl, name = name) },
         badges = { TypeBadge(Icons.Default.SmartToy, ROW_BADGE_SIZE) },
         suffixContent = {
-            IconButton(onClick = onPlay) {
+            IconButton(modifier = Modifier.tvFocus(), onClick = onPlay) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = stringResource(Res.string.action_play),

@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -63,19 +65,19 @@ fun SelectionBar(
 
     TopAppBar(
         navigationIcon = {
-            IconButton(onClick = selection::clear) {
+            IconButton(modifier = Modifier.tvFocus(), onClick = selection::clear) {
                 Icon(Icons.Default.Close, stringResource(Res.string.selection_cancel))
             }
         },
         title = { Text(pluralStringResource(Res.plurals.selection_count, count, count)) },
         actions = {
             if (selection.canSelectAll) {
-                IconButton(onClick = selection::selectAll) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = selection::selectAll) {
                     Icon(Icons.Default.SelectAll, stringResource(Res.string.selection_select_all))
                 }
             }
             Box {
-                IconButton(onClick = { menuExpanded = true }) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = { menuExpanded = true }) {
                     Icon(Icons.Default.MoreVert, stringResource(Res.string.selection_actions))
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {

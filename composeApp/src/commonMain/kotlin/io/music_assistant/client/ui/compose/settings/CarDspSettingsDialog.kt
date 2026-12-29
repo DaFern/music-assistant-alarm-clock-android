@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,7 +107,7 @@ fun CarDspSettingsDialog(onDismiss: () -> Unit) {
                     }
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_done)) }
+                    TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) { Text(stringResource(Res.string.common_done)) }
                 }
             }
         }
@@ -164,6 +165,7 @@ private fun CarDspDropdown(
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(option.label(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = {
                         onSelect(option)

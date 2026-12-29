@@ -1,5 +1,19 @@
 package io.music_assistant.client.nav
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.focusGroup
@@ -186,44 +200,58 @@ private fun RailLayout(
     val deviceChrome = LocalDeviceChrome.current
     val fold = deviceChrome.foldRegion
     val verticalBarArea = deviceChrome.verticalBarArea
-    val nowPlaying = remember { FocusRequester() }
     var restorePlayerFocus by remember { mutableStateOf(false) }
-    if (LocalTelevision.current) {
-        LaunchedEffect(showNavigation, televisionPlayer != null) {
-            if (showNavigation && restorePlayerFocus && televisionPlayer != null) {
-                nowPlaying.requestFocus()
-            }
-            restorePlayerFocus = !showNavigation
-        }
+    var lastItem by rememberSaveable { mutableStateOf<String?>(null) }
+    if (LocalTelevision.current && !showNavigation) {
+        LaunchedEffect(Unit) { restorePlayerFocus = true }
     }
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth()) {
             if (showNavigation && LocalTelevision.current) {
+                val items = listOfNotNull(televisionPlayer) + sections.flatMap { it.items }.filter { it.enabled } +
+                    listOfNotNull(trailingItem?.takeIf { it.enabled })
+                val requests = remember(items.size) { List(items.size) { FocusRequester() } }
+                var expanded by remember { mutableStateOf(false) }
+                val width by animateDpAsState(if (expanded) 208.dp else 68.dp, tween(140))
+                val target = items.indexOfFirst { it.id == lastItem }.takeIf { it >= 0 }
+                    ?: items.indexOfFirst { it.selected }.coerceAtLeast(0)
+                LaunchedEffect(Unit) {
+                    if (restorePlayerFocus || lastItem != null) {
+                        requests.getOrNull(if (restorePlayerFocus && televisionPlayer != null) 0 else target)
+                            ?.requestFocus()
+                    }
+                    restorePlayerFocus = false
+                }
+                val entry: @Composable (Int) -> Unit = { index ->
+                    val item = items[index]
+                    TvRailItem(
+                        item, expanded,
+                        Modifier.focusRequester(requests[index]).onFocusChanged {
+                            if (it.isFocused) lastItem = item.id
+                        }.focusProperties {
+                            up = requests.getOrNull(index - 1) ?: FocusRequester.Cancel
+                            down = requests.getOrNull(index + 1) ?: FocusRequester.Cancel
+                        },
+                    )
+                }
                 Column(
-                    Modifier.width(208.dp).fillMaxHeight()
+                    Modifier.width(width).fillMaxHeight().clipToBounds()
                         .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .onFocusChanged { expanded = it.hasFocus }
                         .focusProperties {
                             onEnter = {
-                                if (requestedFocusDirection == FocusDirection.Left && televisionPlayer != null) {
-                                    nowPlaying.requestFocus()
+                                if (requestedFocusDirection == FocusDirection.Left) {
+                                    requests.getOrNull(target)?.requestFocus()
                                 }
                             }
                         }
                         .focusGroup().padding(8.dp),
                 ) {
-                    Text(appName, Modifier.padding(12.dp), style = MaterialTheme.typography.titleLarge)
-                    televisionPlayer?.let {
-                        SidebarItem(it, { entry -> entry.onClick() }, null, modifier = Modifier.focusRequester(nowPlaying))
-                    }
+                    TvBrand(expanded)
+                    val pinned = if (televisionPlayer != null) 1 else 0
+                    if (pinned == 1) entry(0)
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        sections.forEach { section ->
-                            section.items.filter { it.enabled }.forEach { item ->
-                                SidebarItem(item, { it.onClick() }, null)
-                            }
-                        }
-                        trailingItem?.takeIf { it.enabled }?.let {
-                            SidebarItem(it, { entry -> entry.onClick() }, null)
-                        }
+                        for (index in pinned until items.size) entry(index)
                     }
                 }
             } else if (showNavigation) {
@@ -408,6 +436,53 @@ private fun BarWithDrawerLayout(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TvRailItem(item: NavigationItem, expanded: Boolean, modifier: Modifier) {
+    var focused by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (focused) scheme.primary.tvInk() else scheme.onSurface
+    Row(
+        modifier.fillMaxWidth().height(48.dp).onFocusChanged { focused = it.isFocused }
+            .background(
+                when {
+                    focused -> scheme.primary
+                    item.selected -> scheme.primary.copy(alpha = 0.14f)
+                    else -> Color.Transparent
+                },
+                RoundedCornerShape(12.dp),
+            )
+            .clickable(interactionSource = null, indication = null, onClick = item.onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
+            Icon(item.icon, item.contentDescription ?: item.label, Modifier.size(24.dp), tint = ink)
+        }
+        if (expanded) Text(item.label, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun TvBrand(expanded: Boolean) {
+    val accent = MaterialTheme.colorScheme.primary
+    // Unpadded foreground from the MA Family launcher, in its original 240-unit viewport.
+    val logo = remember {
+        PathParser().parsePathString(
+            "m109.39,6.38c5.85,-5.84 15.39,-5.84 21.21,0l98.79,98.89c5.85,5.84 10.61,17.37 10.61,25.64v90.11l0,0.36c-0.21,8.09 -6.88,14.63 -14.99,14.63L15,236C6.76,236 0,229.22 0,220.99v-90.11c0,-8.26 4.79,-19.8 10.61,-25.64z" +
+                "M36,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM68,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM100,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8z" +
+                "M158.39,122.43c-4.19,-1.39 -8.72,0.87 -10.12,5.07l-26.8,80.51h16.86l25.11,-75.46c1.39,-4.19 -0.87,-8.72 -5.06,-10.12zM188.71,127.49c-1.39,-4.19 -5.93,-6.46 -10.12,-5.07 -4.19,1.4 -6.46,5.93 -5.07,10.12l25.12,75.46h16.86z",
+        ).toPath().apply { fillType = PathFillType.EvenOdd }
+    }
+    Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.Center, Alignment.CenterVertically) {
+        Canvas(Modifier.size(32.dp)) {
+            scale(size.minDimension / 240f, pivot = Offset.Zero) { drawPath(logo, accent) }
+        }
+        if (expanded) Text(
+            "MA Family", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold, maxLines = 1,
+        )
     }
 }
 

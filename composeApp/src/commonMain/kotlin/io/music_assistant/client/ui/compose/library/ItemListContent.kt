@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -144,14 +145,14 @@ private fun PlaylistButtons(onCreate: (() -> Unit)?, onImport: (() -> Unit)?) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         onCreate?.let {
-            OutlinedButton(modifier = Modifier.weight(1f), onClick = it) {
+            OutlinedButton(modifier = Modifier.weight(1f).tvFocus(), onClick = it) {
                 Icon(TablerIcons.Plus, contentDescription = stringResource(Res.string.cd_add_playlist))
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(Res.string.playlist_add_new))
             }
         }
         onImport?.let {
-            OutlinedButton(modifier = Modifier.weight(1f), onClick = it) {
+            OutlinedButton(modifier = Modifier.weight(1f).tvFocus(), onClick = it) {
                 Icon(TablerIcons.FileImport, contentDescription = null)
                 Spacer(Modifier.width(4.dp))
                 Text(stringResource(Res.string.playlist_import))
@@ -202,7 +203,7 @@ private fun EmptyState(onGlobalSearch: (() -> Unit)? = null) {
 
             // Offer escalation to global search only when an actual query yielded nothing.
             if (onGlobalSearch != null) {
-                OutlinedButton(onClick = onGlobalSearch) {
+                OutlinedButton(modifier = Modifier.tvFocus(), onClick = onGlobalSearch) {
                     Icon(
                         Icons.Default.Search,
                         contentDescription = null,

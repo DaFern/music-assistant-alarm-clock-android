@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings.sections
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +41,7 @@ fun LogsSection(viewModel: LogsViewModel = koinViewModel(), showTitle: Boolean) 
         }
 
         OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().tvFocus(),
             enabled = !isPreparingShare,
             onClick = { viewModel.shareLogs(shareLogsTitle) },
         ) {
@@ -61,13 +62,14 @@ fun LogsSection(viewModel: LogsViewModel = koinViewModel(), showTitle: Boolean) 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).tvFocus(),
                     enabled = !isPreparingShare,
                     onClick = { viewModel.shareCrashLog(shareCrashLogsTitle) },
                 ) {
                     Text(stringResource(Res.string.settings_share_crash_logs))
                 }
                 OutlinedButton(
+                    modifier = Modifier.tvFocus(),
                     enabled = !isPreparingShare,
                     onClick = viewModel::deleteCrashLog,
                 ) {

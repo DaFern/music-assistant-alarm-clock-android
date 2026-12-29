@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -142,7 +143,7 @@ private fun BackgroundRestrictionDialog() {
         title = { Text(stringResource(Res.string.background_usage_dialog_title)) },
         text = { Text(stringResource(Res.string.background_usage_dialog_message)) },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(modifier = Modifier.tvFocus(), onClick = {
                 viewModel.onOpenSettings()
                 hidden = true
             }) {
@@ -150,7 +151,7 @@ private fun BackgroundRestrictionDialog() {
             }
         },
         dismissButton = {
-            TextButton(onClick = viewModel::onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = viewModel::onDismiss) {
                 Text(stringResource(Res.string.background_usage_dialog_dismiss))
             }
         },
@@ -182,7 +183,7 @@ private fun SchemaVersionWarningDialog() {
                 title = { Text(stringResource(Res.string.schema_incompatible_dialog_title)) },
                 text = { Text(stringResource(Res.string.schema_incompatible_dialog_message)) },
                 confirmButton = {
-                    TextButton(onClick = { exitApp() }) {
+                    TextButton(modifier = Modifier.tvFocus(), onClick = { exitApp() }) {
                         Text(stringResource(Res.string.schema_incompatible_dialog_exit))
                     }
                 },
@@ -196,7 +197,7 @@ private fun SchemaVersionWarningDialog() {
                     title = { Text(stringResource(Res.string.server_too_old_dialog_title)) },
                     text = { Text(stringResource(Res.string.server_too_old_dialog_message)) },
                     confirmButton = {
-                        TextButton(onClick = dismiss) { Text(stringResource(Res.string.action_ok)) }
+                        TextButton(modifier = Modifier.tvFocus(), onClick = dismiss) { Text(stringResource(Res.string.action_ok)) }
                     },
                 )
             }

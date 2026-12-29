@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.item
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -201,6 +203,7 @@ fun GenreChips(
     ) {
         genres.take(MAX_GENRE_CHIPS).forEach { genre ->
             SuggestionChip(
+                modifier = Modifier.tvFocus(tint = false),
                 onClick = { onGenreClick(genre) },
                 label = { Text(genre.name) },
             )
@@ -232,7 +235,7 @@ fun ItemDescriptionBlock(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = clamped, onClickLabel = more, role = Role.Button, onClick = onOpen)
+            .tvFocus().clickable(enabled = clamped, onClickLabel = more, role = Role.Button, onClick = onOpen)
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -268,14 +271,17 @@ fun ItemDescriptionSheet(
     description: ItemDescription,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        modifier = Modifier.boundedModalSheet(),
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
-    ) {
+    AdaptiveSheet(onDismiss, fullScreen = false, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            onDismissRequest = onDismiss,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+            content = body,
+        )
+    }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

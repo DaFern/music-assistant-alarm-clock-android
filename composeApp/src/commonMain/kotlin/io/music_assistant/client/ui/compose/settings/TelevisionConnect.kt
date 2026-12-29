@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -80,7 +81,7 @@ internal fun TelevisionConnect(
                 if (servers.isEmpty()) Text("Looking for servers on your network…")
                 servers.forEachIndexed { index, server ->
                     val info = server.connection
-                    Button(
+                    AccentButton(
                         onClick = {
                             viewModel.attemptConnection(info.host, info.port.toString(), info.isTls, info.basePath)
                         },
@@ -90,16 +91,16 @@ internal fun TelevisionConnect(
                 }
                 OutlinedButton(
                     onClick = onManual,
-                    modifier = Modifier.fillMaxWidth().then(if (servers.isEmpty()) Modifier.focusRequester(focus) else Modifier),
+                    modifier = Modifier.fillMaxWidth().then(if (servers.isEmpty()) Modifier.focusRequester(focus) else Modifier).tvFocus(),
                 ) { Text("More connection options") }
                 LaunchedEffect(servers.isEmpty(), busy) { if (!busy) focus.requestFocus() }
             } else {
                 if (connected.authProcessState is AuthProcessState.Failed) Text("Sign-in failed. Please try again.")
-                Button(onClick = { pairing = true }, modifier = Modifier.fillMaxWidth().focusRequester(focus)) {
+                AccentButton(onClick = { pairing = true }, modifier = Modifier.fillMaxWidth().focusRequester(focus)) {
                     Text("Sign in with your phone")
                 }
-                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text("Other sign-in options") }
-                OutlinedButton(onClick = viewModel::disconnect, modifier = Modifier.fillMaxWidth()) { Text("Change server") }
+                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth().tvFocus()) { Text("Other sign-in options") }
+                OutlinedButton(onClick = viewModel::disconnect, modifier = Modifier.fillMaxWidth().tvFocus()) { Text("Change server") }
                 LaunchedEffect(Unit) { focus.requestFocus() }
             }
         }
@@ -139,7 +140,7 @@ private fun PairingScreen(failed: Boolean, onBack: () -> Unit) {
                 },
             )
             code?.let { Text(it.second, style = MaterialTheme.typography.displaySmall) }
-            OutlinedButton(onClick = onBack, modifier = Modifier.focusRequester(focus)) {
+            OutlinedButton(onClick = onBack, modifier = Modifier.focusRequester(focus).tvFocus()) {
                 Text(if (result == null) "Cancel" else "Back")
             }
         }

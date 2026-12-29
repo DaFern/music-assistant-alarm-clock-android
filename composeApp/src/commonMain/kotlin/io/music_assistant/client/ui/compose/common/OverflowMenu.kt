@@ -1,9 +1,13 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import io.music_assistant.client.ui.utils.LocalTelevision
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -41,15 +45,26 @@ fun OverflowMenuButton(
 
 @Composable
 fun OverflowMenu(expanded: Boolean, onClose: () -> Unit = {}, options: List<OverflowMenuEntry>) {
+    if (LocalTelevision.current) {
+        if (expanded) TvDialog(onClose) {
+            Column(Modifier.verticalScroll(rememberScrollState())) { MenuEntries(options, onClose) }
+        }
+        return
+    }
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = { onClose() },
     ) {
-        options.forEach { entry ->
-            when (entry) {
-                is OverflowMenuOption -> entry.MenuItem(onClose)
-                OverflowMenuDivider -> HorizontalDivider()
-            }
+        MenuEntries(options, onClose)
+    }
+}
+
+@Composable
+private fun MenuEntries(options: List<OverflowMenuEntry>, onClose: () -> Unit) {
+    options.forEach { entry ->
+        when (entry) {
+            is OverflowMenuOption -> entry.MenuItem(onClose)
+            OverflowMenuDivider -> HorizontalDivider()
         }
     }
 }
@@ -77,6 +92,7 @@ data class OverflowMenuOption(
 @Composable
 fun OverflowMenuOption.MenuItem(onClose: () -> Unit) {
     DropdownMenuItem(
+        modifier = Modifier.tvFocus(),
         onClick = {
             onClick()
             onClose()

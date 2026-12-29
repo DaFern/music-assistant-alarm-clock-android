@@ -4,6 +4,7 @@
 
 package io.music_assistant.client.ui.compose.item
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -271,7 +272,7 @@ internal fun ItemTopBar(
                 titleContentColor = onBar,
             ),
             navigationIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         stringResource(Res.string.common_back),
@@ -290,12 +291,12 @@ internal fun ItemTopBar(
                 }
 
                 if (searchEnabled && query != null) {
-                    IconButton(onClick = { onQueryChanged(null) }) {
+                    IconButton(modifier = Modifier.tvFocus(), onClick = { onQueryChanged(null) }) {
                         Icon(Icons.Default.Close, stringResource(Res.string.cd_close))
                     }
                 } else {
                     onRefresh?.let { refresh ->
-                        IconButton(onClick = refresh) {
+                        IconButton(modifier = Modifier.tvFocus(), onClick = refresh) {
                             Icon(
                                 Icons.Default.Refresh,
                                 stringResource(Res.string.refresh),
@@ -304,7 +305,7 @@ internal fun ItemTopBar(
                     }
 
                     if (searchEnabled) {
-                        IconButton(onClick = { onQueryChanged("") }) {
+                        IconButton(modifier = Modifier.tvFocus(), onClick = { onQueryChanged("") }) {
                             Icon(Icons.Default.Search, stringResource(Res.string.cd_find_in_list))
                         }
                     }
@@ -424,7 +425,7 @@ private fun ItemOverflow(
         options = canonical + item.navigationOptions(navigateToItem, containerItem = item) + similarArtists +
             lyrics + refresh + export + listOfNotNull(shareLink) + copyPlayLink + dynamicColorsMenuOption(),
     ) { onClick ->
-        IconButton(onClick = onClick) {
+        IconButton(modifier = Modifier.tvFocus(), onClick = onClick) {
             Icon(
                 imageVector = Icons.Default.MoreVert,
                 contentDescription = stringResource(Res.string.cd_more),
@@ -511,7 +512,7 @@ private fun ItemText(
                     .fillMaxWidth()
                     .then(
                         onSubtitleClick?.let { onClick ->
-                            Modifier.clickable(
+                            Modifier.tvFocus().clickable(
                                 onClickLabel = stringResource(Res.string.action_go_to_artist),
                                 role = Role.Button,
                                 onClick = onClick,
@@ -532,7 +533,7 @@ private fun ItemText(
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(
+                    .tvFocus().clickable(
                         onClickLabel = stringResource(Res.string.action_go_to_podcast),
                         role = Role.Button,
                         onClick = { navigateToItem(podcast) },

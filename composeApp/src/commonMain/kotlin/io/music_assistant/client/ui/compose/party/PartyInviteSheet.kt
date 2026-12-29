@@ -1,6 +1,12 @@
 package io.music_assistant.client.ui.compose.party
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import io.music_assistant.client.ui.compose.common.TvDialog
+import io.music_assistant.client.ui.utils.LocalTelevision
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +27,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +103,10 @@ interface PartySheetActions {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PartyInviteSheet(state: PartyViewModel.State, actions: PartySheetActions, onDismiss: () -> Unit) {
+    if (LocalTelevision.current) {
+        TvDialog(onDismiss, fullScreen = true) { TelevisionParty(state, actions) }
+        return
+    }
     ModalBottomSheet(
         modifier = Modifier.boundedModalSheet(),
         onDismissRequest = onDismiss,
@@ -135,20 +145,7 @@ fun PartyInviteSheet(state: PartyViewModel.State, actions: PartySheetActions, on
                     onCheckedChange = actions::setGuestAccess,
                 )
             }
-            when {
-                open != null -> OpenInvite(open)
-
-                invite is PartyInvite.GuestAccessOff -> Text(
-                    text = stringResource(
-                        if (settings != null) Res.string.party_guest_access_off_host else Res.string.party_guest_access_off,
-                    ),
-                    textAlign = TextAlign.Center,
-                )
-
-                state.invite is DataState.Error -> ErrorText(Res.string.party_invite_error)
-
-                else -> CircularProgressIndicator()
-            }
+            InvitePanel(state)
             when {
                 settings != null -> SettingsForm(settings, state, actions)
                 state.settings is DataState.Error -> ErrorText(Res.string.party_settings_error)
@@ -158,16 +155,62 @@ fun PartyInviteSheet(state: PartyViewModel.State, actions: PartySheetActions, on
 }
 
 @Composable
+private fun TelevisionParty(state: PartyViewModel.State, actions: PartySheetActions) {
+    val settings = state.settings.dataOrNull
+    val open = state.invite.dataOrNull as? PartyInvite.Open
+    val controls = remember { FocusRequester() }
+    Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).focusRequester(controls),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(open?.partyName ?: stringResource(Res.string.nav_party), style = MaterialTheme.typography.headlineSmall)
+            if (settings != null) {
+                val enabled = settings.guestAccess.value.toBoolean()
+                SwitchRow(settings.guestAccess, enabled, !state.saving && (enabled || state.pendingEdits != null), actions::setGuestAccess)
+                SettingsForm(settings, state, actions)
+            } else if (state.settings is DataState.Error) ErrorText(Res.string.party_settings_error)
+        }
+        Column(
+            Modifier.weight(0.85f).align(Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { InvitePanel(state) }
+    }
+    LaunchedEffect(settings != null, state.saving) {
+        if (settings != null && !state.saving) controls.requestFocus()
+    }
+}
+
+@Composable
+private fun InvitePanel(state: PartyViewModel.State) {
+    val invite = state.invite.dataOrNull
+    val open = invite as? PartyInvite.Open
+    when {
+        open != null -> OpenInvite(open)
+        invite is PartyInvite.GuestAccessOff -> Text(
+            text = stringResource(
+                if (state.settings.dataOrNull != null) Res.string.party_guest_access_off_host else Res.string.party_guest_access_off,
+            ),
+            textAlign = TextAlign.Center,
+        )
+        state.invite is DataState.Error -> ErrorText(Res.string.party_invite_error)
+        else -> CircularProgressIndicator()
+    }
+}
+
+@Composable
 private fun SettingsForm(settings: PartySettings, state: PartyViewModel.State, actions: PartySheetActions) {
     HorizontalDivider()
     // While the party is off, the host sets it up here and the switch saves it. While it is on,
     // the QR comes first and the settings fold away, with their own Save.
     val partyOn = settings.guestAccess.value.toBoolean()
-    var expanded by rememberSaveable(partyOn) { mutableStateOf(!partyOn) }
+    val collapsible = partyOn && !LocalTelevision.current
+    var expanded by rememberSaveable(collapsible) { mutableStateOf(!collapsible) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (partyOn) Modifier.clickable(role = Role.Button) { expanded = !expanded } else Modifier),
+            .then(if (collapsible) Modifier.tvFocus().clickable(role = Role.Button) { expanded = !expanded } else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -175,7 +218,7 @@ private fun SettingsForm(settings: PartySettings, state: PartyViewModel.State, a
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
-        if (partyOn) {
+        if (collapsible) {
             Icon(
                 if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                 contentDescription = null,
@@ -194,7 +237,7 @@ private fun SettingsForm(settings: PartySettings, state: PartyViewModel.State, a
     }
     if (state.saveFailed) ErrorText(Res.string.party_save_failed)
     if (partyOn) {
-        Button(
+        AccentButton(
             onClick = actions::saveSettings,
             enabled = !state.saving && !state.pendingEdits.isNullOrEmpty(),
             modifier = Modifier.fillMaxWidth(),
@@ -224,7 +267,7 @@ private fun SettingField(setting: PartySetting, text: String, enabled: Boolean, 
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (input is PartySettingInput.Number) KeyboardType.Number else KeyboardType.Text,
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().tvFocus(tint = false),
         )
     }
 }
@@ -239,6 +282,22 @@ private fun ChoiceField(
     onChange: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    if (LocalTelevision.current) {
+        OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().tvFocus()) {
+            Text("${setting.label}: ${input.options.firstOrNull { it.value == value }?.title ?: value}")
+        }
+        if (expanded) TvDialog({ expanded = false }) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                input.options.forEach { option ->
+                    DropdownMenuItem(modifier = Modifier.tvFocus(), text = { Text(option.title) }, onClick = {
+                        onChange(option.value)
+                        expanded = false
+                    })
+                }
+            }
+        }
+        return
+    }
     ExposedDropdownMenuBox(
         expanded = expanded,
         onExpandedChange = { expanded = it && enabled },
@@ -255,11 +314,12 @@ private fun ChoiceField(
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
-                .fillMaxWidth(),
+                .fillMaxWidth().tvFocus(tint = false),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             input.options.forEach { option ->
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(option.title) },
                     onClick = {
                         onChange(option.value)
@@ -278,7 +338,7 @@ private fun SwitchRow(setting: PartySetting, checked: Boolean, enabled: Boolean,
         modifier = Modifier
             .fillMaxWidth()
             // No ripple on the row: the switch itself shows the change.
-            .toggleable(
+            .tvFocus().toggleable(
                 value = checked,
                 interactionSource = null,
                 indication = null,
@@ -312,7 +372,7 @@ private fun OpenInvite(invite: PartyInvite.Open) {
         data = invite.url,
         contentDescription = stringResource(Res.string.cd_party_qr),
         modifier = Modifier
-            .widthIn(max = QR_MAX_SIZE)
+            .widthIn(max = if (LocalTelevision.current) 244.dp else QR_MAX_SIZE)
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp)),
     )
@@ -327,7 +387,7 @@ private fun OpenInvite(invite: PartyInvite.Open) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
-    CopyLinkButton(invite.url)
+    if (!LocalTelevision.current) CopyLinkButton(invite.url)
 }
 
 @Composable
@@ -336,6 +396,7 @@ private fun CopyLinkButton(url: String) {
     val scope = rememberCoroutineScope()
     var copied by remember(url) { mutableStateOf(false) }
     OutlinedButton(
+        modifier = Modifier.tvFocus(),
         onClick = {
             scope.launch {
                 clipboard.setClipEntry(plainTextClipEntry(url))

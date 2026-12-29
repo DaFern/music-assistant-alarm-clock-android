@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings.sections
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -38,7 +39,7 @@ fun DiscoveredServersList(
             val address = server.connection.run { "$host:$port$basePath" }
             val haAddon = stringResource(Res.string.settings_discovered_server_ha_addon)
             ListItem(
-                modifier = Modifier.clickable(enabled = enabled) { onSelect(server) },
+                modifier = Modifier.tvFocus().clickable(enabled = enabled) { onSelect(server) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 leadingContent = { Icon(Icons.Default.Dns, contentDescription = null) },
                 headlineContent = { Text(server.name) },

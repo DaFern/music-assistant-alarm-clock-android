@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 
 @Composable
 fun SettingsItem(
@@ -32,21 +34,27 @@ fun SettingsItem(
     icon: ImageVector,
     onClick: () -> Unit,
 ) {
+    val focus = rememberTvFocus()
+    val active = focus?.focused == true
+    val accent = MaterialTheme.colorScheme.primary
     Card(
-        colors = CardDefaults.cardColors(
+        colors = if (active) CardDefaults.cardColors(
+            containerColor = accent,
+            contentColor = accent.tvInk(),
+        ) else CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
         ),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Box(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp)) {
+        Box(Modifier.fillMaxWidth().then(focus?.modifier ?: Modifier).clickable(onClick = onClick).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     icon,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (active) accent.tvInk() else accent,
                     contentDescription = null,
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(if (active) accent else MaterialTheme.colorScheme.primaryContainer)
                         .padding(8.dp),
                 )
                 Spacer(Modifier.width(16.dp))

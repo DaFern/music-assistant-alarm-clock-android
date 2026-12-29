@@ -12,6 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +85,10 @@ private fun ClickActionChoice(
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             ClickAction.entries.forEachIndexed { index, action ->
+                val focus = rememberTvFocus()
                 SegmentedButton(
+                    modifier = focus?.modifier ?: Modifier,
+                    colors = segmentColors(focus?.focused == true),
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = ClickAction.entries.size),
                     onClick = { onSelect(action) },
                     selected = action == selected,
@@ -93,6 +98,19 @@ private fun ClickActionChoice(
         }
     }
 }
+
+@Composable
+internal fun segmentColors(focused: Boolean) = if (focused) {
+    val accent = MaterialTheme.colorScheme.primary
+    SegmentedButtonDefaults.colors(
+        activeContainerColor = accent,
+        inactiveContainerColor = accent,
+        activeContentColor = accent.tvInk(),
+        inactiveContentColor = accent.tvInk(),
+        activeBorderColor = accent,
+        inactiveBorderColor = accent,
+    )
+} else SegmentedButtonDefaults.colors()
 
 private fun ClickActionPreference.label(): StringResource = when (this) {
     ClickActionPreference.ARTIST -> Res.string.settings_tap_artist

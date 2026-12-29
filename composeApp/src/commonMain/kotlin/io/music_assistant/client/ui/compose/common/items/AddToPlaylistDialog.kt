@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -149,7 +150,7 @@ fun AddToPlaylistDialog(
                                         } else {
                                             Color.Transparent
                                         },
-                                    ),
+                                    ).tvFocus(),
                             ) {
                                 Text(
                                     text = playlist.displayName,
@@ -163,7 +164,7 @@ fun AddToPlaylistDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },
@@ -174,7 +175,7 @@ fun AddToPlaylistDialog(
 private fun NewPlaylistRow(onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().tvFocus(),
     ) {
         Icon(
             imageVector = TablerIcons.Plus,

@@ -1,5 +1,8 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
+import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -238,7 +241,7 @@ private fun ServerVolumeSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = serverVolume, onCheckedChange = onServerVolumeChange)
+        Switch(modifier = Modifier.tvFocus(tint = false), checked = serverVolume, onCheckedChange = onServerVolumeChange)
     }
 }
 
@@ -252,12 +255,12 @@ private fun InterruptPlaybackDialog(
         title = { Text(stringResource(Res.string.dialog_interrupting_playback)) },
         text = { Text(stringResource(Res.string.dialog_interrupting_playback_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onConfirm) {
                 Text(stringResource(Res.string.dialog_interrupting_playback_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },
@@ -274,7 +277,7 @@ private fun DeviceNameSection(
     OutlinedTextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(16.dp).tvFocus(tint = false),
         value = name,
         onValueChange = onNameChange,
         label = { Text(stringResource(Res.string.settings_player_name)) },
@@ -283,7 +286,7 @@ private fun DeviceNameSection(
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         trailingIcon = {
             if (name != SettingsRepository.DEVICE_NAME) {
-                IconButton(onClick = { onNameChange(SettingsRepository.DEVICE_NAME) }) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = { onNameChange(SettingsRepository.DEVICE_NAME) }) {
                     Icon(
                         imageVector = Icons.Default.Clear,
                         contentDescription = stringResource(Res.string.settings_local_player_clear_name),
@@ -313,7 +316,10 @@ private fun CodecPreferenceSection(
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SettingsRepository.CODECS.forEachIndexed { index, option ->
+                val focus = rememberTvFocus()
                 SegmentedButton(
+                    modifier = focus?.modifier ?: Modifier,
+                    colors = segmentColors(focus?.focused == true),
                     shape = SegmentedButtonDefaults.itemShape(
                         index = index,
                         count = SettingsRepository.CODECS.size,
@@ -349,7 +355,7 @@ private fun AdvancedConfigToggleSection(
                 ),
             )
         },
-        modifier = Modifier.clickable(onClick = onToggle),
+        modifier = Modifier.tvFocus().clickable(onClick = onToggle),
         colors = ListItemDefaults.colors(
             containerColor = Color.Transparent,
         ),
@@ -370,7 +376,7 @@ private fun ActionButtonsSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedButton(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).tvFocus(),
             onClick = onReset,
             contentPadding = PaddingValues(0.dp),
             enabled = isResettable,
@@ -382,8 +388,13 @@ private fun ActionButtonsSection(
             )
             Text(stringResource(Res.string.settings_sendspin_reset_defaults))
         }
+        val save = rememberTvFocus()
+        val accent = MaterialTheme.colorScheme.primary
         FilledTonalButton(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).then(save?.modifier ?: Modifier),
+            colors = if (save?.focused == true) androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = accent, contentColor = accent.tvInk(),
+            ) else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(),
             onClick = onSave,
             enabled = isSavable,
             contentPadding = PaddingValues(0.dp),
@@ -415,13 +426,18 @@ private fun CustomConnectionSection(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Checkbox(
+                modifier = Modifier.tvFocus(tint = false),
                 checked = connection.enabled,
                 onCheckedChange = { onConnectionChange(connection.copy(enabled = it)) },
             )
         }
 
         SingleChoiceSegmentedButtonRow {
+            val plain = rememberTvFocus()
+            val secure = rememberTvFocus()
             SegmentedButton(
+                modifier = plain?.modifier ?: Modifier,
+                colors = segmentColors(plain?.focused == true),
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                 onClick = { onConnectionChange(connection.copy(tls = false)) },
                 selected = !connection.tls,
@@ -429,6 +445,8 @@ private fun CustomConnectionSection(
                 label = { Text("ws://") },
             )
             SegmentedButton(
+                modifier = secure?.modifier ?: Modifier,
+                colors = segmentColors(secure?.focused == true),
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                 onClick = { onConnectionChange(connection.copy(tls = true)) },
                 selected = connection.tls,
@@ -448,6 +466,7 @@ private fun CustomConnectionSection(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Checkbox(
+                modifier = Modifier.tvFocus(tint = false),
                 checked = connection.auth == SendspinConnectionAuth.MUSIC_ASSISTANT,
                 onCheckedChange = { signIn ->
                     val auth = if (signIn) SendspinConnectionAuth.MUSIC_ASSISTANT else SendspinConnectionAuth.NONE
@@ -482,7 +501,7 @@ private fun ConnectionFieldsSection(
         OutlinedTextField(
             modifier = Modifier
                 .weight(if (isPortFocused || isPathFocused) 1f else 2f)
-                .padding(bottom = 12.dp),
+                .padding(bottom = 12.dp).tvFocus(tint = false),
             value = connection.host,
             onValueChange = { onConnectionChange(connection.copy(host = it)) },
             label = { SingleLineText(stringResource(Res.string.settings_host)) },
@@ -498,7 +517,7 @@ private fun ConnectionFieldsSection(
             modifier = Modifier
                 .onFocusChanged { isPortFocused = it.isFocused }
                 .weight(if (isPortFocused) 2f else 1f)
-                .padding(bottom = 12.dp),
+                .padding(bottom = 12.dp).tvFocus(tint = false),
             value = portText,
             onValueChange = { text ->
                 text.takeIf { it.length <= MAX_PORT_LENGTH && it.all(Char::isDigit) }?.let {
@@ -522,7 +541,7 @@ private fun ConnectionFieldsSection(
             modifier = Modifier
                 .onFocusChanged { isPathFocused = it.isFocused }
                 .weight(if (isPathFocused) 2f else 1f)
-                .padding(bottom = 12.dp),
+                .padding(bottom = 12.dp).tvFocus(tint = false),
             value = connection.path,
             onValueChange = { onConnectionChange(connection.copy(path = it)) },
             placeholder = { SingleLineText(SettingsRepository.DEFAULT_SENDSPIN_PATH) },
@@ -578,6 +597,7 @@ private fun HiResAudioSection(
         },
         trailingContent = {
             Switch(
+                modifier = Modifier.tvFocus(tint = false),
                 checked = settings.effectiveBitDepth() == SettingsRepository.BIT_DEPTH_HI_RES,
                 onCheckedChange = { hiRes ->
                     onBitDepthChange(
@@ -604,7 +624,7 @@ private fun AudiophileModeSection(
             title = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_title)) },
             text = { Text(stringResource(Res.string.settings_audiophile_mode_dialog_message)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.tvFocus(), onClick = {
                     showWarning = false
                     onSampleRatesChange(SampleRateRange.HIGH)
                 }) {
@@ -612,7 +632,7 @@ private fun AudiophileModeSection(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showWarning = false }) {
+                TextButton(modifier = Modifier.tvFocus(), onClick = { showWarning = false }) {
                     Text(stringResource(Res.string.common_cancel))
                 }
             },
@@ -632,6 +652,7 @@ private fun AudiophileModeSection(
         },
         trailingContent = {
             Switch(
+                modifier = Modifier.tvFocus(tint = false),
                 checked = settings.effectiveSampleRates() == SampleRateRange.HIGH,
                 onCheckedChange = { high ->
                     when {
@@ -675,6 +696,7 @@ private fun BufferSizeSection(
             )
         }
         Slider(
+            modifier = Modifier.tvFocus(),
             value = seconds.toFloat(),
             onValueChange = { onBufferSecondsChange(it.roundToInt()) },
             valueRange = SettingsRepository.BUFFER_SECONDS_MIN.toFloat()..SettingsRepository.BUFFER_SECONDS_MAX.toFloat(),

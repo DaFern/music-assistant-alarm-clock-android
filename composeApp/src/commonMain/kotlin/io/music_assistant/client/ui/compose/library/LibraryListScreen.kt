@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -237,7 +238,7 @@ private fun LibraryListTopBar(
                 }
             },
             navigationIcon = {
-                IconButton(onClick = onBack) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = onBack) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         stringResource(Res.string.common_back),
@@ -247,7 +248,7 @@ private fun LibraryListTopBar(
             actions = {
                 if (!showSearch) {
                     onAddByUrl?.let {
-                        IconButton(onClick = it) {
+                        IconButton(modifier = Modifier.tvFocus(), onClick = it) {
                             Icon(Icons.Default.Add, stringResource(Res.string.cd_add_by_url))
                         }
                     }
@@ -264,6 +265,7 @@ private fun LibraryListTopBar(
                     )
                 }
                 IconButton(
+                    modifier = Modifier.tvFocus(),
                     onClick = {
                         if (showSearch) {
                             onSearchQueryChanged("")

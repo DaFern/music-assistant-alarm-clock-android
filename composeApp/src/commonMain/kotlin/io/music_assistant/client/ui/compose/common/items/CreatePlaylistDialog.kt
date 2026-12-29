@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,7 +88,7 @@ fun CreatePlaylistDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).tvFocus(tint = false),
                     value = playlistName,
                     onValueChange = { playlistName = it },
                     label = { Text(stringResource(Res.string.playlist_name_label)) },
@@ -114,6 +115,7 @@ fun CreatePlaylistDialog(
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = { create() },
                 enabled = playlistName.trim().isNotEmpty(),
             ) {
@@ -121,7 +123,7 @@ fun CreatePlaylistDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },
@@ -170,6 +172,7 @@ private fun TargetDropdown(
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             targets.forEach { target ->
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(target.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     onClick = {
                         onSelect(target)
@@ -190,7 +193,7 @@ private fun TypeChoices(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         choices.forEach { type ->
             Row(
-                modifier = Modifier.selectable(
+                modifier = Modifier.tvFocus().selectable(
                     selected = type == selected,
                     onClick = { onSelect(type) },
                     role = Role.RadioButton,

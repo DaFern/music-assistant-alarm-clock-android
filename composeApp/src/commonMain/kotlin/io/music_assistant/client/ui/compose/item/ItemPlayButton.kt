@@ -29,6 +29,8 @@ import io.music_assistant.client.ui.compose.common.items.resolvePlayButtonAction
 import io.music_assistant.client.ui.compose.common.items.toOverflowOption
 import io.music_assistant.client.ui.compose.common.items.toPlayMode
 import io.music_assistant.client.ui.contentColorByLuminance
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_play
 import musicassistantclient.composeapp.generated.resources.cd_play_now
@@ -55,15 +57,20 @@ fun ItemPlayButton(
         containerColor = tint,
         contentColor = onTint,
     )
+    val play = rememberTvFocus()
+    val options = rememberTvFocus()
+    val accent = MaterialTheme.colorScheme.primary
+    val active = ButtonDefaults.buttonColors(containerColor = accent, contentColor = accent.tvInk())
+    val normal = if (play == null) buttonColors else ButtonDefaults.filledTonalButtonColors()
 
     SplitButtonLayout(
         modifier = modifier,
         leadingButton = {
             val description = stringResource(Res.string.cd_play_now)
             LeadingButton(
-                modifier = Modifier.semantics { contentDescription = description },
+                modifier = (play?.modifier ?: Modifier).semantics { contentDescription = description },
                 onClick = { onPlayClick(PlayMode(option = null)) },
-                colors = buttonColors,
+                colors = if (play?.focused == true) active else normal,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = PlayIcon, contentDescription = null)
@@ -76,7 +83,11 @@ fun ItemPlayButton(
                 item = item,
                 onPlayAction = { action -> action.toPlayMode()?.let(onPlayClick) },
             ) { onClick ->
-                TrailingButton(onClick = onClick, colors = buttonColors) {
+                TrailingButton(
+                    modifier = options?.modifier ?: Modifier,
+                    onClick = onClick,
+                    colors = if (options?.focused == true) active else normal,
+                ) {
                     Icon(
                         imageVector = Icons.Default.ExpandMore,
                         contentDescription = stringResource(Res.string.cd_play_options),

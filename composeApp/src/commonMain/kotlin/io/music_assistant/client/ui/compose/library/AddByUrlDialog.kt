@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -68,7 +69,7 @@ fun AddByUrlDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).tvFocus(tint = false),
                     value = url,
                     onValueChange = { url = it },
                     label = { Text(stringResource(Res.string.add_by_url_url_label)) },
@@ -79,7 +80,7 @@ fun AddByUrlDialog(
                     ),
                 )
                 OutlinedTextField(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tvFocus(tint = false),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(Res.string.add_by_url_name_label)) },
@@ -96,6 +97,7 @@ fun AddByUrlDialog(
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = { submit() },
                 enabled = isValid,
             ) {
@@ -103,7 +105,7 @@ fun AddByUrlDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },

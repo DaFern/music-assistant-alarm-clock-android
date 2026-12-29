@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +28,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -212,7 +213,7 @@ fun ConnectScreen(onExitApp: () -> Unit) {
             modifier = Modifier.padding(contentPadding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            IconButton(modifier = Modifier.align(Alignment.Start), onClick = onExitApp) {
+            IconButton(modifier = Modifier.align(Alignment.Start).tvFocus(), onClick = onExitApp) {
                 Icon(
                     Icons.Default.Close,
                     stringResource(Res.string.settings_exit_app),
@@ -326,7 +327,7 @@ private fun LocalNetworkOnboardingCard(
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.size(12.dp))
-        OutlinedButton(onClick = onGotIt, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = onGotIt, modifier = Modifier.fillMaxWidth().tvFocus()) {
             Text(stringResource(Res.string.common_done))
         }
     }
@@ -379,11 +380,13 @@ private fun ConnectionMethodTabs(
             contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Tab(
+                modifier = Modifier.tvFocus(),
                 selected = selectedTab == 0,
                 onClick = { viewModel.setPreferredConnectionMethod("direct") },
                 text = { Text(stringResource(Res.string.settings_connection_direct)) },
             )
             Tab(
+                modifier = Modifier.tvFocus(),
                 selected = selectedTab == 1,
                 onClick = { viewModel.setPreferredConnectionMethod("webrtc") },
                 text = {
@@ -533,7 +536,7 @@ private fun DirectConnectionContent(
     TextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp).tvFocus(tint = false),
         value = ipAddress,
         onValueChange = onIpAddressChange,
         label = { Text(stringResource(Res.string.settings_server_host)) },
@@ -559,7 +562,7 @@ private fun DirectConnectionContent(
     TextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp).tvFocus(tint = false),
         value = basePath,
         onValueChange = onBasePathChange,
         label = { Text(stringResource(Res.string.settings_server_base_path)) },
@@ -585,6 +588,7 @@ private fun DirectConnectionContent(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
+            modifier = Modifier.tvFocus(tint = false),
             checked = isTls,
             onCheckedChange = { checked ->
                 onTlsChange(checked)
@@ -599,7 +603,7 @@ private fun DirectConnectionContent(
     TextField(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 12.dp),
+            .padding(bottom = 12.dp).tvFocus(tint = false),
         value = port,
         onValueChange = onPortChange,
         label = { Text(stringResource(Res.string.settings_port)) },
@@ -657,7 +661,7 @@ private fun DirectConnectionContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(
+        AccentButton(
             modifier = Modifier.weight(1f),
             onClick = onConnect,
             enabled = enabled,
@@ -672,7 +676,7 @@ private fun DirectConnectionContent(
                 },
             )
         }
-        IconButton(onClick = onShowHistory) {
+        IconButton(modifier = Modifier.tvFocus(), onClick = onShowHistory) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.List,
                 contentDescription = stringResource(Res.string.cd_connection_history),
@@ -715,7 +719,7 @@ private fun WebRTCConnectionContent(
         TextField(
             modifier = Modifier
                 .weight(1f)
-                .padding(bottom = 8.dp),
+                .padding(bottom = 8.dp).tvFocus(tint = false),
             value = remoteId,
             onValueChange = onRemoteIdChange,
             label = { Text(stringResource(Res.string.settings_remote_id)) },
@@ -746,7 +750,7 @@ private fun WebRTCConnectionContent(
             isError = isInvalidRemoteId,
         )
 
-        IconButton(onClick = { showQrDialog = true }) {
+        IconButton(modifier = Modifier.tvFocus(), onClick = { showQrDialog = true }) {
             Icon(
                 imageVector = Icons.Default.QrCodeScanner,
                 contentDescription = stringResource(Res.string.cd_scan_qr_code),
@@ -778,7 +782,7 @@ private fun WebRTCConnectionContent(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(
+        AccentButton(
             modifier = Modifier.weight(1f),
             onClick = onConnect,
             enabled = remoteId.isNotBlank() && !isInvalidRemoteId && !isConnected && !isConnecting,
@@ -792,7 +796,7 @@ private fun WebRTCConnectionContent(
                 },
             )
         }
-        IconButton(onClick = onShowHistory) {
+        IconButton(modifier = Modifier.tvFocus(), onClick = onShowHistory) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.List,
                 contentDescription = stringResource(Res.string.cd_connection_history),
@@ -849,7 +853,7 @@ private fun QrScanDialog(
                     enableTorch = false,
                 )
                 OutlinedButton(
-                    modifier = Modifier.align(Alignment.End),
+                    modifier = Modifier.align(Alignment.End).tvFocus(),
                     onClick = onDismiss,
                 ) {
                     Text(stringResource(Res.string.common_cancel))
@@ -885,7 +889,7 @@ private fun ConnectingSection(
             )
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvFocus(),
             ) {
                 Text(stringResource(Res.string.common_cancel))
             }
@@ -935,7 +939,7 @@ private fun ConnectionHistoryDialog(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clickable { onFill(entry) }
+                                    .tvFocus().clickable { onFill(entry) }
                                     .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
                             ) {
                                 Text(
@@ -967,7 +971,7 @@ private fun ConnectionHistoryDialog(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            IconButton(onClick = { onDelete(entry) }) {
+                            IconButton(modifier = Modifier.tvFocus(), onClick = { onDelete(entry) }) {
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = stringResource(Res.string.common_delete),
@@ -978,7 +982,7 @@ private fun ConnectionHistoryDialog(
                     }
                 }
             }
-            OutlinedButton(modifier = Modifier.align(Alignment.End), onClick = onDismiss) {
+            OutlinedButton(modifier = Modifier.align(Alignment.End).tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         }

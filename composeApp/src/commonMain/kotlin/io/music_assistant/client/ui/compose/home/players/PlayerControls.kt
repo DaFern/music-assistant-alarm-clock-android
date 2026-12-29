@@ -52,6 +52,7 @@ import io.music_assistant.client.ui.compose.common.icons.SkipForwardIcon
 import io.music_assistant.client.ui.compose.common.icons.SmartShuffleIcon
 import io.music_assistant.client.ui.compose.common.icons.StopIcon
 import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.tvInk
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.action_play
@@ -248,7 +249,7 @@ internal fun ActionButton(
     var focused by remember { mutableStateOf(false) }
     val focusStyle = if (television) {
         Modifier.onFocusChanged { focused = it.isFocused }
-            .background(if (focused) Color.White else Color(0xFF30343C), CircleShape)
+            .background(if (focused) MaterialTheme.colorScheme.primary else Color(0xFF30343C), CircleShape)
     } else Modifier
     IconButton(
         modifier = modifier
@@ -262,7 +263,7 @@ internal fun ActionButton(
             modifier = Modifier.size(if (television) size * 0.62f else size - 12.dp),
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = if (focused) Color.Black else if (television) Color.White else tint,
+            tint = if (focused) MaterialTheme.colorScheme.primary.tvInk() else if (television) Color.White else tint,
         )
     }
 }

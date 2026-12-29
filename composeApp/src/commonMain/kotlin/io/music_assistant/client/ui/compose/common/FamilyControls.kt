@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
@@ -62,7 +63,7 @@ internal fun rememberFamilySession(scopes: GrantedScopes): FamilySession? {
             AlertDialog(
                 onDismissRequest = close,
                 text = { Text("Could not confirm the change. Check the current state before trying again.") },
-                confirmButton = { TextButton(onClick = close) { Text("OK") } },
+                confirmButton = { TextButton(modifier = Modifier.tvFocus(), onClick = close) { Text("OK") } },
             )
         }
         session
@@ -135,7 +136,7 @@ private fun RatingButton(
         Explicit.CLEAN -> "Restore automatic detection"
     }
     IconButton(
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size).tvFocus(),
         enabled = enabled,
         onClick = { if (status == Explicit.DETECTED) confirming = true else save() },
     ) {
@@ -155,9 +156,9 @@ private fun RatingButton(
             title = { Text(label) },
             text = { Text("Allow “$title” on all guarded players? This overrides automatic flags for this recording, including metadata, title, version and lyrics.") },
             confirmButton = {
-                TextButton(onClick = { confirming = false; save() }) { Text("Mark as clean") }
+                TextButton(modifier = Modifier.tvFocus(), onClick = { confirming = false; save() }) { Text("Mark as clean") }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(modifier = Modifier.tvFocus(), onClick = { confirming = false }) { Text("Cancel") } },
         )
     }
 }
@@ -193,7 +194,7 @@ internal fun FamilyControls(player: PlayerData, tint: Color, size: Dp = 44.dp) {
         }
     }
     IconButton(
-        modifier = Modifier.size(size),
+        modifier = Modifier.size(size).tvFocus(),
         enabled = available,
         onClick = { session.guard(queue.id, !queue.familyMode) },
     ) {

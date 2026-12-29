@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -51,20 +52,23 @@ fun <T> SettingsSheet(
 ) {
     val state = remember { stateFactory() }
 
-    ModalBottomSheet(
-        modifier = Modifier.boundedModalSheet(),
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
-        // Non-swipeable: kills drag/swipe-to-dismiss while keeping scrim + back
-        // (both routed through onDismissRequest). confirmValueChange would wrongly
-        // block those too.
-        sheetGesturesEnabled = false,
-        dragHandle = null,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-    ) {
+    AdaptiveSheet(onDismiss, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            onDismissRequest = onDismiss,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+            // Non-swipeable: kills drag/swipe-to-dismiss while keeping scrim + back
+            // (both routed through onDismissRequest). confirmValueChange would wrongly
+            // block those too.
+            sheetGesturesEnabled = false,
+            dragHandle = null,
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+            content = body,
+        )
+    }) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION)) {
             Header(title = title, onApply = { onApply(state) })
             content(state)
@@ -87,7 +91,7 @@ private fun Header(title: String, onApply: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onApply) {
+        TextButton(modifier = Modifier.tvFocus(), onClick = onApply) {
             Text(stringResource(Res.string.common_apply))
         }
     }
@@ -103,7 +107,7 @@ object SettingsSheet {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable {
+                .tvFocus().clickable {
                     onChange(!checked)
                 }
                 .padding(vertical = 8.dp, horizontal = ROW_HORIZONTAL_PADDING),
@@ -114,7 +118,7 @@ object SettingsSheet {
                 modifier = Modifier.weight(1f),
             )
 
-            Switch(checked = checked, onCheckedChange = onChange)
+            Switch(modifier = Modifier.tvFocus(tint = false), checked = checked, onCheckedChange = onChange)
         }
     }
 
@@ -140,6 +144,7 @@ object SettingsSheet {
             ) {
                 options.forEach { option ->
                     FilterChip(
+                        modifier = Modifier.tvFocus(tint = false),
                         selected = option == selected,
                         onClick = { onSelect(option) },
                         label = { Text(stringResource(optionLabel(option))) },
@@ -173,6 +178,7 @@ object SettingsSheet {
                     val text = stringResource(optionLabel(option))
 
                     FilterChip(
+                        modifier = Modifier.tvFocus(tint = false),
                         selected = option in selected,
                         onClick = { onToggle(option) },
                         label = { Text(text) },
@@ -216,7 +222,7 @@ object SettingsSheet {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .tvFocus().clickable(onClick = onClick)
                 .padding(vertical = 12.dp, horizontal = ROW_HORIZONTAL_PADDING),
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -360,13 +361,13 @@ private fun GroupPlayerRow(
             toggle?.let { item ->
                 val description = stringResource(item.contentDescription)
                 Checkbox(
-                    modifier = Modifier.semantics { contentDescription = description },
+                    modifier = Modifier.semantics { contentDescription = description }.tvFocus(tint = false),
                     checked = item.isBound,
                     enabled = item.isManageable,
                     onCheckedChange = { item.onClick() },
                 )
             } ?: Checkbox(
-                modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                modifier = Modifier.alpha(0f).clearAndSetSemantics {}.tvFocus(tint = false),
                 checked = false,
                 enabled = false,
                 // A non-null callback gives the checkbox its touch size, like the other rows.
@@ -396,7 +397,7 @@ private fun PanelButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(ROW_HEIGHT),
+        modifier = Modifier.size(ROW_HEIGHT).tvFocus(),
         colors = IconButtonDefaults.iconButtonColors(
             contentColor = if (selected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
         ),
@@ -494,7 +495,7 @@ private fun DelayStepRow(
             OutlinedButton(
                 onClick = { onAdjust(direction * step) },
                 enabled = enabled,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).tvFocus(),
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -523,7 +524,7 @@ private fun VolumeRow(control: VolumeControl) {
                 modifier = Modifier
                     .size(24.dp)
                     .alphaOn(enabled)
-                    .clickable(enabled = enabled) { control.onMuteToggle() },
+                    .tvFocus().clickable(enabled = enabled) { control.onMuteToggle() },
                 imageVector = if (isMuted) {
                     VolumeMutedIcon
                 } else {
@@ -546,7 +547,7 @@ private fun VolumeRow(control: VolumeControl) {
             onStepUp = control.onStepUp,
         ) {
             Slider(
-                modifier = Modifier.fillMaxWidth().alphaOn(enabled),
+                modifier = Modifier.fillMaxWidth().alphaOn(enabled).tvSliderNavigation(),
                 value = currentVolume,
                 valueRange = 0f..100f,
                 enabled = enabled,

@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.library
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material3.Icon
@@ -14,6 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SeriesGroupingToggle(grouping: SeriesGrouping, onToggle: () -> Unit) {
     IconToggleButton(
+        modifier = Modifier.tvFocus(),
         checked = grouping == SeriesGrouping.GROUPED,
         onCheckedChange = { onToggle() },
     ) {

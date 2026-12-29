@@ -524,6 +524,7 @@ fun MainNavigationRoot(
             onEdited = libraryCategoriesViewModel::onSidebarEdited,
             content = { scaffoldContentPadding, drawerOpen ->
                 FloatingBarLayout(
+                    expanded = playerExpanded,
                     modifier = Modifier.padding(scaffoldContentPadding),
                     floatingBar = {
                         // The bar is bottom-anchored, so shrinking towards its top slides it down
@@ -616,7 +617,7 @@ fun MainNavigationRoot(
         )
         // The expanded player shows the name and the volume itself.
         RemoteVolumeOverlay(
-            player = volumeOverlayPlayerId?.takeUnless { playerExpanded }?.let { id ->
+            player = volumeOverlayPlayerId?.takeUnless { playerExpanded && !television }?.let { id ->
                 data?.allPlayerData?.firstOrNull { it.playerId == id }?.player
             },
         )

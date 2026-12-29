@@ -1,6 +1,12 @@
 package io.music_assistant.client.ui.compose.grid
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -39,15 +45,22 @@ fun GridItem(
             Modifier.width(gridItemMinSize())
         }
 
+        val focus = rememberTvFocus()
+        val accent = MaterialTheme.colorScheme.primary
         Column(
             modifier = cellWidthModifier
                 .then(modifier)
                 .clip(RoundedCornerShape(8.dp))
+                .then(focus?.modifier ?: Modifier)
+                .then(if (focus?.focused == true) Modifier.background(accent) else Modifier)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            content()
+            val column = this
+            CompositionLocalProvider(
+                LocalContentColor provides if (focus?.focused == true) accent.tvInk() else LocalContentColor.current,
+            ) { column.content() }
         }
     }
 }

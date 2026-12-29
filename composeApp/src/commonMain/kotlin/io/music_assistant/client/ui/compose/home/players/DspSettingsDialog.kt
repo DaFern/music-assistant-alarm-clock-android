@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,6 +117,7 @@ private fun DspContent(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Switch(
+                modifier = Modifier.tvFocus(tint = false),
                 checked = state.config.enabled,
                 onCheckedChange = { onToggleEnabled() },
             )
@@ -140,7 +142,7 @@ private fun DspContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onApplyPreset(preset) }
+                            .tvFocus().clickable { onApplyPreset(preset) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

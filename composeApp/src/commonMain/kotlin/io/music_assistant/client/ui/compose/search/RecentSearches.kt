@@ -1,6 +1,10 @@
 package io.music_assistant.client.ui.compose.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.graphics.Color
+import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,7 +61,9 @@ fun RecentSearches(
                 ListItem(
                     headlineContent = { Text(term, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingContent = { Icon(Icons.Default.History, contentDescription = null) },
-                    modifier = Modifier.clickable { onClick(term) },
+                    colors = if (LocalTelevision.current) ListItemDefaults.colors(containerColor = Color.Transparent)
+                        else ListItemDefaults.colors(),
+                    modifier = Modifier.tvFocus().clickable { onClick(term) },
                 )
             }
         }

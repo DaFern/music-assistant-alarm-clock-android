@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.item
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.GridView
@@ -13,7 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ViewModeToggle(viewMode: ViewMode, onToggleViewMode: () -> Unit) {
-    IconButton(onClick = onToggleViewMode) {
+    IconButton(modifier = Modifier.tvFocus(), onClick = onToggleViewMode) {
         Icon(
             imageVector = when (viewMode) {
                 ViewMode.LIST -> Icons.Default.GridView

@@ -8,6 +8,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.entryProvider
@@ -27,6 +29,7 @@ fun <T : SettingsNav> SettingsNavDisplay(
                 title = { title(backStack.last().title.string()) },
                 navigationIcon = {
                     IconButton(
+                        modifier = Modifier.tvFocus(),
                         onClick = {
                             if (backStack.size > 1) {
                                 backStack.removeLastOrNull()

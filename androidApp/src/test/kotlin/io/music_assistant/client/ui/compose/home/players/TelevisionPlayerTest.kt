@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -28,6 +31,7 @@ import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.utils.LocalTelevision
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
+import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.media_action_next
 import musicassistantclient.composeapp.generated.resources.media_action_previous
 import org.junit.Assert.assertTrue
@@ -69,6 +73,16 @@ class TelevisionPlayerTest {
             .assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         compose.onNodeWithContentDescription(Res.string.media_action_previous.get()).assertIsFocused()
+    }
+
+    @Test
+    fun `volume opens from the remote menu`() {
+        show(PlayerDataFixtures.playerData(listOf(AppMediaItemFixtures.track().toQueueTrack()).toQueue()))
+        val more = compose.onNodeWithContentDescription(Res.string.cd_more.get())
+        more.performSemanticsAction(SemanticsActions.RequestFocus)
+        more.performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithText("Volume").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithText("Left / Right to adjust", substring = true).assertIsDisplayed()
     }
 
     @Test

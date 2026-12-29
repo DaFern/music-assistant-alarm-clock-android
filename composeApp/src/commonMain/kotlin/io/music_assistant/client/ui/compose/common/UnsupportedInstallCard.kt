@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -59,14 +60,14 @@ fun UnsupportedInstallCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = { uriHandler.openUri(INSTALLATION_DOCS_URL) }, colors = buttonColors) {
+                TextButton(modifier = Modifier.tvFocus(), onClick = { uriHandler.openUri(INSTALLATION_DOCS_URL) }, colors = buttonColors) {
                     Text(stringResource(Res.string.unsupported_install_link))
                 }
                 onOpenSettings?.let {
-                    TextButton(onClick = it, colors = buttonColors) { Text(stringResource(Res.string.nav_settings)) }
+                    TextButton(modifier = Modifier.tvFocus(), onClick = it, colors = buttonColors) { Text(stringResource(Res.string.nav_settings)) }
                 }
                 onDismiss?.let {
-                    TextButton(onClick = it, colors = buttonColors) { Text(stringResource(Res.string.common_dismiss)) }
+                    TextButton(modifier = Modifier.tvFocus(), onClick = it, colors = buttonColors) { Text(stringResource(Res.string.common_dismiss)) }
                 }
             }
         }

@@ -1,5 +1,8 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
+import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -128,20 +131,26 @@ private fun AccentSwatch(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val focus = rememberTvFocus()
+    val active = focus?.focused == true
+    val accent = MaterialTheme.colorScheme.primary
     val border =
         if (selected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.outline
     Box(
         modifier = Modifier
+            .then(focus?.modifier ?: Modifier)
+            .then(if (active) Modifier.background(accent, MaterialTheme.shapes.small) else Modifier)
+            .then(if (focus != null) Modifier.padding(6.dp) else Modifier)
             .size(40.dp)
             .clip(CircleShape)
             .background(scheme.primary)
-            .border(width = if (selected) 3.dp else 1.dp, color = border, shape = CircleShape)
+            .then(if (focus == null) Modifier.border(if (selected) 3.dp else 1.dp, border, CircleShape) else Modifier)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         if (selected) {
-            Icon(Icons.Default.Check, contentDescription = null, tint = scheme.onPrimary)
+            Icon(Icons.Default.Check, contentDescription = null, tint = if (active) scheme.primary.tvInk() else scheme.onPrimary)
         }
     }
 }
@@ -184,6 +193,7 @@ private fun CheckboxSetting(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
+            modifier = Modifier.tvFocus(tint = false),
             checked = checked,
             onCheckedChange = onCheckedChange,
         )

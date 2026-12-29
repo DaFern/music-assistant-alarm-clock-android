@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -150,7 +151,7 @@ private fun rememberShareLinkPicker(
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { choices = null }) { Text(stringResource(Res.string.common_cancel)) }
+                TextButton(modifier = Modifier.tvFocus(), onClick = { choices = null }) { Text(stringResource(Res.string.common_cancel)) }
             },
         )
     }
@@ -159,7 +160,7 @@ private fun rememberShareLinkPicker(
             onDismissRequest = { failed = false },
             text = { Text(stringResource(Res.string.share_link_failed)) },
             confirmButton = {
-                TextButton(onClick = { failed = false }) { Text(stringResource(Res.string.common_dismiss)) }
+                TextButton(modifier = Modifier.tvFocus(), onClick = { failed = false }) { Text(stringResource(Res.string.common_dismiss)) }
             },
         )
     }
@@ -179,7 +180,7 @@ private fun ShareDestination(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
-    TextButton(onClick = onClick, modifier = modifier) {
+    TextButton(onClick = onClick, modifier = modifier.tvFocus()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),

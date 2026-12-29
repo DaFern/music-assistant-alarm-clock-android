@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -139,6 +140,7 @@ fun AmbientSoundDialog(
                         style = MaterialTheme.typography.labelLarge,
                     )
                     Slider(
+                        modifier = Modifier.tvSliderNavigation(),
                         value = volume.toFloat(),
                         onValueChange = { volume = snapOverlayVolume(it) },
                         valueRange = MIN_VOLUME.toFloat()..MAX_VOLUME.toFloat(),
@@ -156,10 +158,11 @@ fun AmbientSoundDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismissRequest) {
+                    TextButton(modifier = Modifier.tvFocus(), onClick = onDismissRequest) {
                         Text(stringResource(Res.string.common_cancel))
                     }
                     TextButton(
+                        modifier = Modifier.tvFocus(),
                         onClick = {
                             onApply(selectedUri, volume)
                             onDismissRequest()
@@ -208,6 +211,7 @@ private fun SoundDropdown(
         }
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
+                modifier = Modifier.tvFocus(),
                 text = { Text(offLabel) },
                 onClick = {
                     onSelect(null)
@@ -218,6 +222,7 @@ private fun SoundDropdown(
             sounds.forEach { sound ->
                 sound.uri?.let { uri ->
                     DropdownMenuItem(
+                        modifier = Modifier.tvFocus(),
                         text = { Text(sound.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         onClick = {
                             onSelect(uri)

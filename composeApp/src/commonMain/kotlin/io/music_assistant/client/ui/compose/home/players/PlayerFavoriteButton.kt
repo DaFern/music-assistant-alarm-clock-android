@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -44,7 +45,7 @@ fun PlayerFavoriteButton(
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         IconButton(
-            modifier = modifier,
+            modifier = modifier.tvFocus(),
             onClick = {
                 if (dislikeSupported) menuOpen = true else onFavoriteChange(item, if (liked) null else true)
             },

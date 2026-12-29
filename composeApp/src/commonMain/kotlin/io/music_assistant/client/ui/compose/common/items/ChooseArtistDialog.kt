@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -39,7 +40,7 @@ fun ChooseArtistDialog(
                 items(items = artists) { artist ->
                     TextButton(
                         onClick = { onSelect(artist) },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().tvFocus(),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Person,
@@ -56,7 +57,7 @@ fun ChooseArtistDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },

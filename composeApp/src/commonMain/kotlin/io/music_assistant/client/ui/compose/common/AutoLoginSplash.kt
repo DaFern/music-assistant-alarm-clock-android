@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +67,7 @@ fun AutoLoginSplash(
         OutlinedButton(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 48.dp),
+                .padding(bottom = 48.dp).tvFocus(),
             onClick = onCancel,
         ) {
             Text(stringResource(Res.string.common_cancel))

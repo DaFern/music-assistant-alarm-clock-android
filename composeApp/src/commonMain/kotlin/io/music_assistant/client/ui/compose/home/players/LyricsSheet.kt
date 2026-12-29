@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +34,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -97,19 +99,22 @@ fun LyricsSheet(
     pinned: Boolean = false,
     onPinnedChange: ((Boolean) -> Unit)? = null,
 ) {
-    ModalBottomSheet(
-        modifier = Modifier.boundedModalSheet(),
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
-        dragHandle = null,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
-        // Content fills to the edge; the nav-bar/safe-area inset would otherwise show as an
-        // empty bottom band (pointless on iOS, which has no button bar). Matches BottomSheet.kt.
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-    ) {
+    AdaptiveSheet(onDismiss, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            onDismissRequest = onDismiss,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+            dragHandle = null,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f),
+            // Content fills to the edge; the nav-bar/safe-area inset would otherwise show as an
+            // empty bottom band (pointless on iOS, which has no button bar). Matches BottomSheet.kt.
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+            content = body,
+        )
+    }) {
         LyricsPanel(
             lyrics = lyrics,
             livePositionFlow = livePositionFlow,
@@ -151,7 +156,7 @@ fun LyricsPanel(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onDismiss) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                     Icon(
                         closeIcon,
                         contentDescription = stringResource(
@@ -177,6 +182,7 @@ fun LyricsPanel(
                 }
                 onPinnedChange?.let {
                     IconToggleButton(
+                        modifier = Modifier.tvFocus(),
                         checked = pinned,
                         onCheckedChange = it,
                         colors = lyricsToggleColors(),
@@ -264,7 +270,7 @@ private fun LyricsOffsetStepper(
         IconButton(
             onClick = { onOffsetChange(offsetMs - LYRICS_OFFSET_STEP_MS) },
             enabled = offsetMs > -LYRICS_OFFSET_LIMIT_MS,
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(32.dp).tvFocus(),
         ) {
             Icon(
                 Icons.Default.Remove,
@@ -288,7 +294,7 @@ private fun LyricsOffsetStepper(
         IconButton(
             onClick = { onOffsetChange(offsetMs + LYRICS_OFFSET_STEP_MS) },
             enabled = offsetMs < LYRICS_OFFSET_LIMIT_MS,
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(32.dp).tvFocus(),
         ) {
             Icon(
                 Icons.Default.Add,

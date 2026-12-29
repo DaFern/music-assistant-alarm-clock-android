@@ -45,6 +45,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import io.music_assistant.client.ui.compose.settings.SettingsItem
 import io.music_assistant.client.ui.compose.settings.screens.LocalUpdatesTile
 import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.tvInk
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -229,9 +230,9 @@ private fun UpdateButton(label: String, initial: Boolean, onClick: () -> Unit) {
     Button(
         modifier = Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { focused = it.isFocused },
         colors = if (tv && focused) ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.onSurface,
-            contentColor = MaterialTheme.colorScheme.surface,
-        ) else ButtonDefaults.buttonColors(),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.primary.tvInk(),
+        ) else if (tv) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
         onClick = onClick,
     ) { Text(label) }
     LaunchedEffect(initial) {

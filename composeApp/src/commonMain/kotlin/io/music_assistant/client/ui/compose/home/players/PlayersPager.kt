@@ -128,6 +128,8 @@ import io.music_assistant.client.ui.compose.common.OverflowMenuDivider
 import io.music_assistant.client.ui.compose.common.OverflowMenuEntry
 import io.music_assistant.client.ui.compose.common.OverflowMenuOption
 import io.music_assistant.client.ui.compose.common.PlayerColors
+import io.music_assistant.client.ui.compose.common.TvDialog
+import io.music_assistant.client.ui.utils.tvFocus
 import io.music_assistant.client.ui.compose.common.ToastState
 import io.music_assistant.client.ui.compose.common.action.PlayerAction
 import io.music_assistant.client.ui.compose.common.action.QueueAction
@@ -527,7 +529,7 @@ fun PlayersPager(
                     },
                 ) {
                     Column(
-                        Modifier
+                        if (television && !expanded) Modifier else Modifier
                             .background(
                                 brush = Brush.verticalGradient(
                                     listOf(
@@ -652,7 +654,7 @@ fun PlayersPager(
                             )
                         }
                     }
-                    player.parentBind?.let {
+                    player.parentBind?.takeIf { expanded || !television }?.let {
                         BoundPlayerInfo(
                             modifier = Modifier.matchParentSize(),
                             playerName = player.player.name,
@@ -661,7 +663,7 @@ fun PlayersPager(
                         )
                     }
                     // The device does not play while its audio is shared.
-                    if (player.isLocal && deviceAudio.sharing) {
+                    if ((expanded || !television) && player.isLocal && deviceAudio.sharing) {
                         SharedDeviceInfo(
                             modifier = Modifier.matchParentSize(),
                             targetName = deviceAudio.target?.player?.name,
@@ -706,7 +708,7 @@ private fun BoundPlayerInfo(
     Box(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
-            .clickable { moveToPlayer(parent.id) },
+            .tvFocus().clickable { moveToPlayer(parent.id) },
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -781,6 +783,8 @@ private fun ExpandedPlayerPage(
     val television = LocalTelevision.current
     val transportFocus = remember { FocusRequester() }
     val closeFocus = remember { FocusRequester() }
+    val autoplay = remember { FocusRequester() }
+    val actions = remember { FocusRequester() }
     if (television && isCurrentPage && player.parentBind == null) {
         // Focus once on entry, never on a position tick, queue update or play/pause change.
         LaunchedEffect(player.playerId) {
@@ -859,7 +863,7 @@ private fun ExpandedPlayerPage(
                 start = {
                     IconButton(
                         onClick = onClose,
-                        modifier = Modifier.conditional(television) { focusRequester(closeFocus) },
+                        modifier = Modifier.conditional(television) { focusRequester(closeFocus) }.tvFocus(),
                     ) {
                         Icon(
                             Icons.Default.ExpandMore,
@@ -905,6 +909,10 @@ private fun ExpandedPlayerPage(
             // badges never reflow the player below, and so they never compete with the
             // player name for width.
             PlayerBadgesRow(
+                autoplayModifier = if (television) Modifier.focusRequester(autoplay).onPreviewKeyEvent {
+                    it.key == Key.DirectionDown && it.type == KeyEventType.KeyDown &&
+                        !player.player.isPoweredOff && !isQueueExpanded && actions.requestFocus()
+                } else Modifier,
                 player = player,
                 tint = colors.controlTint,
                 onSleepTimerClick = onSleepTimerButton,
@@ -929,7 +937,7 @@ private fun ExpandedPlayerPage(
                         .padding(top = 2.dp)
                         .fillMaxWidth()
                         .wrapContentSize()
-                        .clickable { onExpandQueue(false) },
+                        .tvFocus(tint = false).clickable { onExpandQueue(false) },
                 ) {
                     CompactPlayerItem(
                         modifier = Modifier,
@@ -969,6 +977,10 @@ private fun ExpandedPlayerPage(
                             exit = fadeOut(tween(200)) + shrinkVertically(tween(300)),
                         ) {
                             FullPlayerItem(
+                                tvActions = if (television) Modifier.focusRequester(actions).onPreviewKeyEvent {
+                                    it.key == Key.DirectionUp && it.type == KeyEventType.KeyDown &&
+                                        player.queueInfo?.autoPlayEnabled != null && autoplay.requestFocus()
+                                } else Modifier,
                                 tvTransportFocus = transportFocus.takeIf { television },
                                 onOpenQueue = if (showSideQueue) null else ({ onExpandQueue(true) }),
                                 modifier = Modifier
@@ -1038,127 +1050,10 @@ private fun ExpandedPlayerPage(
                         }
                     }
 
-                    // Fixed-height shell keeps album art space consistent whether
-                    // the volume control is shown for this player.
-                    Box(modifier = Modifier.fillMaxWidth().height(36.dp)) {
-                        if (player.player.isVolumeSliderAccessible && player.player.currentVolume != null) {
-                            var currentVolume by remember(player.player.currentVolume) {
-                                mutableStateOf(player.player.currentVolume)
-                            }
-                            val controlTint = colors.controlTint
-                            val volumeSliderColors = SliderDefaults.colors().copy(
-                                thumbColor = controlTint,
-                                activeTrackColor = controlTint,
-                                inactiveTrackColor = controlTint.inactive(),
-                            )
-                            val isGroupBound = player.usesGroupVolume
-                            val isGroupForGesture by rememberUpdatedState(isGroupBound)
-                            Row(
-                                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Icon(
-                                    modifier = Modifier
-                                        .size(24.dp)
-                                        .alphaOn(player.player.canMute)
-                                        .clickable(enabled = player.player.canMute) {
-                                            playerAction(
-                                                player,
-                                                if (!player.usesGroupVolume) {
-                                                    PlayerAction.ToggleMute(player.player.currentMuteState)
-                                                } else {
-                                                    PlayerAction.GroupToggleMute(player.player.currentMuteState)
-                                                },
-                                            )
-                                        },
-                                    imageVector = if (player.player.currentMuteState) {
-                                        VolumeMutedIcon
-                                    } else {
-                                        VolumeIcon
-                                    },
-                                    contentDescription = if (player.player.currentMuteState) {
-                                        stringResource(
-                                            Res.string.cd_unmute,
-                                        )
-                                    } else {
-                                        stringResource(Res.string.cd_mute)
-                                    },
-                                    tint = controlTint,
-                                )
-                                VolumeSliderBox(
-                                    modifier = Modifier.weight(1f),
-                                    hintColor = controlTint,
-                                    hintIconColor = MaterialTheme.colorScheme.background,
-                                    volume = { currentVolume },
-                                    onStepDown = {
-                                        playerAction(
-                                            player,
-                                            if (isGroupForGesture) {
-                                                PlayerAction.GroupVolumeDown
-                                            } else {
-                                                PlayerAction.VolumeDown
-                                            },
-                                        )
-                                    },
-                                    onStepUp = {
-                                        playerAction(
-                                            player,
-                                            if (isGroupForGesture) {
-                                                PlayerAction.GroupVolumeUp
-                                            } else {
-                                                PlayerAction.VolumeUp
-                                            },
-                                        )
-                                    },
-                                ) {
-                                    Slider(
-                                        modifier = Modifier.fillMaxWidth().tvSliderNavigation(),
-                                        value = currentVolume,
-                                        valueRange = 0f..100f,
-                                        onValueChange = {
-                                            currentVolume = it
-                                        },
-                                        onValueChangeFinished = {
-                                            playerAction(
-                                                player,
-                                                if (!player.usesGroupVolume) {
-                                                    PlayerAction.VolumeSet(currentVolume.toDouble())
-                                                } else {
-                                                    PlayerAction.GroupVolumeSet(currentVolume.toDouble())
-                                                },
-                                            )
-                                        },
-                                        thumb = {
-                                            SliderDefaults.Thumb(
-                                                interactionSource = remember { MutableInteractionSource() },
-                                                thumbSize = DpSize(16.dp, 16.dp),
-                                                colors = volumeSliderColors,
-                                            )
-                                        },
-                                        track = { sliderState ->
-                                            SliderDefaults.Track(
-                                                sliderState = sliderState,
-                                                colors = volumeSliderColors,
-                                                thumbTrackGapSize = 0.dp,
-                                                trackInsideCornerSize = 0.dp,
-                                                drawStopIndicator = null,
-                                                // Square inside corners leave 0 % and 100 % with a square end.
-                                                modifier = Modifier.height(4.dp).clip(CircleShape),
-                                            )
-                                        },
-                                    )
-                                }
-                                VolumeValue(
-                                    volume = currentVolume.roundToInt(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = controlTint,
-                                )
-                            }
-                        }
+                    if (!television) {
+                        PlayerVolume(player, colors, playerAction)
+                        Spacer(modifier = Modifier.fillMaxWidth().height(8.dp))
                     }
-
-                    Spacer(modifier = Modifier.fillMaxWidth().height(8.dp))
 
                     if (!showSideQueue) {
                         CollapsibleQueue(
@@ -1244,12 +1139,147 @@ private fun ExpandedPlayerPage(
     }
 }
 
+@Composable
+private fun PlayerVolume(
+    player: PlayerData,
+    colors: PlayerColors,
+    playerAction: (PlayerData, PlayerAction) -> Unit,
+    sliderModifier: Modifier = Modifier,
+) {
+    val mute = remember { FocusRequester() }
+    val sliderFocus = remember { FocusRequester() }
+    val tv = LocalTelevision.current
+    Box(modifier = Modifier.fillMaxWidth().height(36.dp)) {
+        if (player.player.isVolumeSliderAccessible && player.player.currentVolume != null) {
+            var currentVolume by remember(player.player.currentVolume) {
+                mutableStateOf(player.player.currentVolume)
+            }
+            val controlTint = colors.controlTint
+            val volumeSliderColors = SliderDefaults.colors().copy(
+                thumbColor = controlTint,
+                activeTrackColor = controlTint,
+                inactiveTrackColor = controlTint.inactive(),
+            )
+            val isGroupBound = player.usesGroupVolume
+            val isGroupForGesture by rememberUpdatedState(isGroupBound)
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .conditional(tv) {
+                            focusRequester(mute).focusProperties { down = sliderFocus }
+                        }
+                        .alphaOn(player.player.canMute)
+                        .tvFocus().clickable(enabled = player.player.canMute) {
+                            playerAction(
+                                player,
+                                if (!player.usesGroupVolume) {
+                                    PlayerAction.ToggleMute(player.player.currentMuteState)
+                                } else {
+                                    PlayerAction.GroupToggleMute(player.player.currentMuteState)
+                                },
+                            )
+                        },
+                    imageVector = if (player.player.currentMuteState) {
+                        VolumeMutedIcon
+                    } else {
+                        VolumeIcon
+                    },
+                    contentDescription = if (player.player.currentMuteState) {
+                        stringResource(
+                            Res.string.cd_unmute,
+                        )
+                    } else {
+                        stringResource(Res.string.cd_mute)
+                    },
+                    tint = controlTint,
+                )
+                VolumeSliderBox(
+                    modifier = Modifier.weight(1f),
+                    hintColor = controlTint,
+                    hintIconColor = MaterialTheme.colorScheme.background,
+                    volume = { currentVolume },
+                    onStepDown = {
+                        playerAction(
+                            player,
+                            if (isGroupForGesture) {
+                                PlayerAction.GroupVolumeDown
+                            } else {
+                                PlayerAction.VolumeDown
+                            },
+                        )
+                    },
+                    onStepUp = {
+                        playerAction(
+                            player,
+                            if (isGroupForGesture) {
+                                PlayerAction.GroupVolumeUp
+                            } else {
+                                PlayerAction.VolumeUp
+                            },
+                        )
+                    },
+                ) {
+                    Slider(
+                        modifier = Modifier.fillMaxWidth().then(sliderModifier)
+                            .conditional(tv) {
+                                focusRequester(sliderFocus).focusProperties { if (player.player.canMute) up = mute }
+                            }.tvSliderNavigation(),
+                        value = currentVolume,
+                        valueRange = 0f..100f,
+                        onValueChange = {
+                            currentVolume = it
+                        },
+                        onValueChangeFinished = {
+                            playerAction(
+                                player,
+                                if (!player.usesGroupVolume) {
+                                    PlayerAction.VolumeSet(currentVolume.toDouble())
+                                } else {
+                                    PlayerAction.GroupVolumeSet(currentVolume.toDouble())
+                                },
+                            )
+                        },
+                        thumb = {
+                            SliderDefaults.Thumb(
+                                interactionSource = remember { MutableInteractionSource() },
+                                thumbSize = DpSize(16.dp, 16.dp),
+                                colors = volumeSliderColors,
+                            )
+                        },
+                        track = { sliderState ->
+                            SliderDefaults.Track(
+                                sliderState = sliderState,
+                                colors = volumeSliderColors,
+                                thumbTrackGapSize = 0.dp,
+                                trackInsideCornerSize = 0.dp,
+                                drawStopIndicator = null,
+                                // Square inside corners leave 0 % and 100 % with a square end.
+                                modifier = Modifier.height(4.dp).clip(CircleShape),
+                            )
+                        },
+                    )
+                }
+                VolumeValue(
+                    volume = currentVolume.roundToInt(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = controlTint,
+                )
+            }
+        }
+    }
+}
+
 /** A Material slider normally consumes all four arrows. Reserve Up/Down for leaving the row. */
 @Composable
 internal fun Modifier.tvSliderNavigation(): Modifier {
     if (!LocalTelevision.current) return this
     val focus = LocalFocusManager.current
-    return onPreviewKeyEvent { event ->
+    return tvFocus().onPreviewKeyEvent { event ->
         val direction = when (event.key) {
             Key.DirectionUp -> FocusDirection.Up
             Key.DirectionDown -> FocusDirection.Down
@@ -1282,6 +1312,24 @@ private fun PlayerOverflowMenu(
     var transferMenuExpanded by remember { mutableStateOf(false) }
     var sourceMenuExpanded by remember { mutableStateOf(false) }
     var queueDjMenuExpanded by remember { mutableStateOf(false) }
+    var showVolume by remember(currentPlayer.playerId) { mutableStateOf(false) }
+    val offerVolume = LocalTelevision.current && currentPlayer.player.isVolumeSliderAccessible &&
+        currentPlayer.player.currentVolume != null
+    if (offerVolume && showVolume) {
+        TvDialog({ showVolume = false }) {
+            val slider = remember { FocusRequester() }
+            Text("Volume · ${currentPlayer.player.name}", style = MaterialTheme.typography.titleMedium)
+            Text("Left / Right to adjust${if (currentPlayer.player.canMute) " · Up for mute" else ""} · Back to close")
+            Spacer(Modifier.height(16.dp))
+            PlayerVolume(
+                player = currentPlayer,
+                colors = PlayerColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onSurface),
+                playerAction = { _, action -> playerAction(action) },
+                sliderModifier = Modifier.focusRequester(slider),
+            )
+            LaunchedEffect(Unit) { slider.requestFocus() }
+        }
+    }
     val currentTrack = currentPlayer.queueInfo?.currentItem?.track as? Track
 
     val queueData = currentPlayer.queue as? DataState.Data
@@ -1501,6 +1549,14 @@ private fun PlayerOverflowMenu(
 
     // Divider only when both groups are present.
     val menuOptions: List<OverflowMenuEntry> = buildList {
+        if (offerVolume) add(
+            OverflowMenuOption(
+                title = "Volume",
+                subtitle = "${currentPlayer.player.currentVolume?.roundToInt()}%",
+                icon = VolumeIcon,
+                onClick = { showVolume = true },
+            ),
+        )
         addAll(playerActions)
         if (trackActions.isNotEmpty()) {
             add(OverflowMenuDivider)
@@ -1512,7 +1568,7 @@ private fun PlayerOverflowMenu(
             modifier = Modifier,
             options = menuOptions,
         ) { onClick ->
-            IconButton(onClick = onClick) {
+            IconButton(modifier = Modifier.tvFocus(), onClick = onClick) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
                     contentDescription = stringResource(Res.string.cd_more),
@@ -1538,7 +1594,9 @@ private fun CollapsedPlayerPage(
 ) {
     val verticalBarArea = LocalDeviceChrome.current.verticalBarArea
     CompactPlayerItem(
-        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+        informationOnly = LocalTelevision.current,
+        modifier = if (LocalTelevision.current) Modifier.padding(vertical = 8.dp)
+            else Modifier.padding(top = 8.dp, bottom = 16.dp),
         item = player,
         artworkIcon = DeviceAudioIcon.takeIf { playsDeviceAudio },
         colors = colors,

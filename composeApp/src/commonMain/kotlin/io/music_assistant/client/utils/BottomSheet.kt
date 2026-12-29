@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -30,18 +31,21 @@ internal class BottomSheetScene<T : Any>(
     override val entries: List<NavEntry<T>> = listOf(entry)
 
     override val content: @Composable (() -> Unit) = {
-        ModalBottomSheet(
-            modifier = Modifier.boundedModalSheet(),
-            onDismissRequest = onBack,
-            sheetState = rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-            properties = modalBottomSheetProperties,
-            containerColor = MaterialTheme.colorScheme.background,
-            dragHandle = {},
-            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        ) {
+        AdaptiveSheet(onBack, fullScreen = false, mobile = { body ->
+            ModalBottomSheet(
+                modifier = Modifier.boundedModalSheet(),
+                onDismissRequest = onBack,
+                sheetState = rememberBottomSheetState(
+                    initialValue = SheetValue.Hidden,
+                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+                ),
+                properties = modalBottomSheetProperties,
+                containerColor = MaterialTheme.colorScheme.background,
+                dragHandle = {},
+                contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+                content = body,
+            )
+        }) {
             entry.Content()
         }
     }

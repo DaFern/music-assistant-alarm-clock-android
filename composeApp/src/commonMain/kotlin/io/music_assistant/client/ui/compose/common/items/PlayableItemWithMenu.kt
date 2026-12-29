@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -339,6 +340,7 @@ private fun <T> PlayableItemWithMenu(
             onSelectMultiple?.let { select ->
                 val title = stringResource(Res.string.action_select_multiple)
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(title) },
                     onClick = {
                         expandedItemId = null

@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,12 +57,13 @@ fun PlayerSelectionButton(
         // first, so a long name would push the group section out.
         Row(horizontalArrangement = Arrangement.spacedBy(SplitButtonDefaults.Spacing)) {
             SplitButtonDefaults.OutlinedLeadingButton(
-                modifier = mainModifier.weight(1f, fill = false),
+                modifier = mainModifier.weight(1f, fill = false).tvFocus(),
                 onClick = onSelectPlayer,
             ) {
                 PlayerButtonContent(player = player, controlTint = controlTint, dotColor = dotColor)
             }
             SplitButtonDefaults.TrailingButton(
+                modifier = Modifier.tvFocus(),
                 onClick = group,
                 colors = ButtonDefaults.outlinedButtonColors(),
                 elevation = null,
@@ -76,7 +78,7 @@ fun PlayerSelectionButton(
             }
         }
     } ?: OutlinedButton(
-        modifier = mainModifier,
+        modifier = mainModifier.tvFocus(),
         onClick = onSelectPlayer,
     ) {
         PlayerButtonContent(player = player, controlTint = controlTint, dotColor = dotColor)

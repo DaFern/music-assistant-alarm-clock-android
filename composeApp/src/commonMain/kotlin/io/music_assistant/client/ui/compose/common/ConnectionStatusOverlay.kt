@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -157,6 +158,7 @@ private fun StatusBanner(
                 )
             }
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = onCancel,
             ) {
                 Text(
@@ -195,7 +197,7 @@ private fun ReconnectingDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onStop) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onStop) {
                 Text(stringResource(Res.string.reconnect_dialog_stop))
             }
         },

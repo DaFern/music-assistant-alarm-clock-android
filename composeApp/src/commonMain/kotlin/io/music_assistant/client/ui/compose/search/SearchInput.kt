@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.search
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -69,7 +70,7 @@ fun SearchInput(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = SearchBarDefaults.InputFieldHeight)
-            .focusRequester(focusRequester),
+            .focusRequester(focusRequester).tvFocus(tint = false),
         shape = SearchBarDefaults.inputFieldShape,
         value = query,
         onValueChange = onQueryChanged,
@@ -88,6 +89,7 @@ fun SearchInput(
             {
                 Row {
                     IconButton(
+                        modifier = Modifier.tvFocus(),
                         onClick = {
                             onQueryChanged("")
                             onSearchAction?.invoke()
@@ -100,7 +102,7 @@ fun SearchInput(
                     }
 
                     if (onSearchAction != null) {
-                        IconButton(onClick = submit) {
+                        IconButton(modifier = Modifier.tvFocus(), onClick = submit) {
                             Icon(
                                 Icons.Default.Search,
                                 contentDescription = stringResource(Res.string.nav_search),

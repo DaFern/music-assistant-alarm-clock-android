@@ -3,6 +3,8 @@
 
 package io.music_assistant.client.ui.compose.home.players.announcement
 
+import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.home.players.tvSliderNavigation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -142,6 +144,7 @@ fun AnnouncementDialog(
                     PrimaryTabRow(selectedTabIndex = modes.indexOf(mode)) {
                         modes.forEach { tab ->
                             Tab(
+                                modifier = Modifier.tvFocus(),
                                 selected = tab == mode,
                                 onClick = { settings.setAnnouncementMode(tab) },
                                 text = { Text(stringResource(tab.label)) },
@@ -158,7 +161,7 @@ fun AnnouncementDialog(
                             value = message,
                             onValueChange = { message = it },
                             label = { Text(stringResource(Res.string.announcement_message)) },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().tvFocus(tint = false),
                             minLines = 2,
                         )
                     }
@@ -167,7 +170,7 @@ fun AnnouncementDialog(
                             text = stringResource(Res.string.announcement_chime),
                             modifier = Modifier.weight(1f),
                         )
-                        Switch(checked = chime ?: true, onCheckedChange = settings::setAnnouncementChime)
+                        Switch(modifier = Modifier.tvFocus(tint = false), checked = chime ?: true, onCheckedChange = settings::setAnnouncementChime)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -181,6 +184,7 @@ fun AnnouncementDialog(
                             }
                         }
                         Switch(
+                            modifier = Modifier.tvFocus(tint = false),
                             checked = customVolume != null,
                             onCheckedChange = { on ->
                                 volume = (player.player.currentVolume ?: DEFAULT_VOLUME).takeIf { on }
@@ -194,6 +198,7 @@ fun AnnouncementDialog(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Slider(
+                            modifier = Modifier.tvSliderNavigation(),
                             value = level,
                             onValueChange = { volume = it },
                             valueRange = volumeRange,
@@ -205,6 +210,7 @@ fun AnnouncementDialog(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Slider(
+                            modifier = Modifier.tvSliderNavigation(),
                             value = micGainDb.toFloat(),
                             onValueChange = { value ->
                                 value.roundToInt().takeIf { it != micGainDb }?.let(settings::setAnnouncementMicGainDb)
@@ -218,7 +224,7 @@ fun AnnouncementDialog(
                     }
                     // The main action sits last, below everything it depends on.
                     when (mode) {
-                        AnnouncementMode.TYPE -> Button(
+                        AnnouncementMode.TYPE -> AccentButton(
                             onClick = {
                                 repository.type(player.playerId, message.trim(), options)
                                 onDismissRequest()
@@ -312,7 +318,7 @@ private fun ColumnScope.HoldToTalk(onPress: () -> LiveRecording, onSent: () -> U
             color = MaterialTheme.colorScheme.error,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = permission::openSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = permission::openSettings, modifier = Modifier.align(Alignment.CenterHorizontally).tvFocus()) {
             Text(stringResource(Res.string.announcement_open_settings))
         }
     }

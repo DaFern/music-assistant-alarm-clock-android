@@ -3,9 +3,12 @@
 
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +33,7 @@ import androidx.compose.material.icons.filled.CellTower
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -156,7 +159,7 @@ fun CollapsibleQueue(
         } ?: defaultLabel
 
         val queueButtonContentColor = tint.contentColorByLuminance()
-        Button(
+        AccentButton(
             modifier = Modifier
                 .let {
                     if (!isQueueExpanded) {
@@ -261,6 +264,7 @@ fun Queue(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         OutlinedButton(
+                            modifier = Modifier.tvFocus(),
                             onClick = onGoToLibrary,
                         ) {
                             Text(stringResource(Res.string.queue_browse_library))
@@ -462,11 +466,15 @@ fun Queue(
                                     enabled = isPlayable,  // Disable reordering for unplayable items
                                 ) {
                                     Box {
+                                        val focus = rememberTvFocus()
+                                        val accent = MaterialTheme.colorScheme.primary
+                                        val ink = if (focus?.focused == true) accent.tvInk() else MaterialTheme.colorScheme.secondary
                                         Row(
                                             modifier = Modifier
                                                 .padding(vertical = 1.dp)
                                                 .alpha(
                                                     when {
+                                                        focus?.focused == true -> 1f
                                                         !isPlayable -> DISABLED_ITEM_ALPHA  // Gray out unplayable items
                                                         isPlayed -> 0.5f
                                                         else -> 1f
@@ -474,6 +482,8 @@ fun Queue(
                                                 )
                                                 .fillMaxWidth()
                                                 .clip(shape = RoundedCornerShape(8.dp))
+                                                .then(focus?.modifier ?: Modifier)
+                                                .then(if (focus?.focused == true) Modifier.background(accent) else Modifier)
                                                 .conditional(
                                                     condition = isPlayed && shareOption == null,
                                                     ifTrue = {
@@ -529,7 +539,7 @@ fun Queue(
                                                         .size(12.dp),
                                                     imageVector = PlayIcon,
                                                     contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.secondary,
+                                                    tint = ink,
                                                 )
                                             }
                                             Column(
@@ -546,7 +556,7 @@ fun Queue(
                                                     ),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    color = ink,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     fontWeight = when {
                                                         isCurrent -> FontWeight.Bold
@@ -554,7 +564,7 @@ fun Queue(
                                                     },
                                                 )
                                                 Text(
-                                                    modifier = Modifier.fillMaxWidth().alpha(0.7f),
+                                                    modifier = Modifier.fillMaxWidth().alpha(if (focus?.focused == true) 1f else 0.7f),
                                                     text = if (isPlayable) {
                                                         (item.track as? AppMediaItem)?.localizedSubtitle()
                                                             ?: stringResource(Res.string.item_subtitle_unknown)
@@ -563,7 +573,7 @@ fun Queue(
                                                     },
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
-                                                    color = MaterialTheme.colorScheme.secondary,
+                                                    color = ink,
                                                     style = MaterialTheme.typography.bodySmall,
                                                 )
                                             }
@@ -610,6 +620,7 @@ fun Queue(
                                                 val mixSeed = (item.track as? AppMediaItem)?.takeIf { it.canStartEndlessMix }
                                                 if (mixSeed != null && onStartEndlessMix != null) {
                                                     DropdownMenuItem(
+                                                        modifier = Modifier.tvFocus(),
                                                         text = {
                                                             Text(stringResource(Res.string.action_start_endless_mix))
                                                         },
@@ -627,6 +638,7 @@ fun Queue(
                                                 }
                                                 if (track != null && onAddToPlaylist != null) {
                                                     DropdownMenuItem(
+                                                        modifier = Modifier.tvFocus(),
                                                         text = {
                                                             Text(stringResource(Res.string.action_add_to_playlist))
                                                         },
@@ -643,6 +655,7 @@ fun Queue(
                                                     )
                                                 }
                                                 DropdownMenuItem(
+                                                    modifier = Modifier.tvFocus(),
                                                     text = { Text(stringResource(Res.string.common_delete)) },
                                                     leadingIcon = {
                                                         Icon(
@@ -688,7 +701,7 @@ private fun QueueChapterRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
+            .tvFocus().clickable(onClick = onClick)
             .padding(start = 72.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

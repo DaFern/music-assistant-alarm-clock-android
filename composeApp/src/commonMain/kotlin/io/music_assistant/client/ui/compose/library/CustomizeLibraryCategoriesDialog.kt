@@ -2,6 +2,7 @@
 
 package io.music_assistant.client.ui.compose.library
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ private fun TabsCustomizeList(
                 .padding(top = 8.dp, end = 8.dp),
             horizontalArrangement = Arrangement.End,
         ) {
-            TextButton(onClick = { onDone(items) }) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = { onDone(items) }) {
                 Text(stringResource(Res.string.common_done))
             }
         }

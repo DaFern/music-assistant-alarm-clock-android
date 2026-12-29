@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.item
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -73,7 +75,7 @@ fun ItemListScreen(
                     } ?: Text(title)
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(modifier = Modifier.tvFocus(), onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             stringResource(Res.string.common_back),
@@ -81,7 +83,7 @@ fun ItemListScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { itemListViewModel.filter(if (query == null) "" else null) }) {
+                    IconButton(modifier = Modifier.tvFocus(), onClick = { itemListViewModel.filter(if (query == null) "" else null) }) {
                         if (query == null) {
                             Icon(Icons.Default.Search, stringResource(Res.string.cd_find_in_list))
                         } else {

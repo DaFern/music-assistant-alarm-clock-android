@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.common
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ fun ConfirmationDialog(
         text = { Text(message) },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = {
                     onConfirm()
                     onDismiss()
@@ -44,7 +47,7 @@ fun ConfirmationDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },

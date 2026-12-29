@@ -28,6 +28,11 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -974,7 +979,8 @@ internal fun MediaItemLabels(
                 style = subtitleStyle,
                 fontWeight = MEDIA_TITLE_WEIGHT,
                 textAlign = textAlign,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = SUBTITLE_ALPHA),
+                color = if (LocalTelevision.current) LocalContentColor.current
+                    else MaterialTheme.colorScheme.onSurface.copy(alpha = SUBTITLE_ALPHA),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1014,10 +1020,14 @@ internal fun RowItem(
     // the description to its labels and lets that control keep its own.
     val describe = Modifier.clearAndSetSemantics { contentDescription = description }
     val describesWholeRow = suffixContent == null
+    val focus = rememberTvFocus()
+    val accent = MaterialTheme.colorScheme.primary
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
+            .then(focus?.modifier ?: Modifier)
+            .then(if (focus?.focused == true) Modifier.background(accent) else Modifier)
             .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .then(if (describesWholeRow) describe else Modifier),
@@ -1033,13 +1043,17 @@ internal fun RowItem(
                 .then(if (describesWholeRow) Modifier else describe),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            MediaItemLabels(
-                title = name,
-                subtitle = subtitle,
-                titleMaxLines = titleMaxLines,
-                reserveSubtitleLine = false,
-            )
-            badges?.invoke()
+            CompositionLocalProvider(
+                LocalContentColor provides if (focus?.focused == true) accent.tvInk() else LocalContentColor.current,
+            ) {
+                MediaItemLabels(
+                    title = name,
+                    subtitle = subtitle,
+                    titleMaxLines = titleMaxLines,
+                    reserveSubtitleLine = false,
+                )
+                badges?.invoke()
+            }
         }
         suffixContent?.invoke(this)
     }

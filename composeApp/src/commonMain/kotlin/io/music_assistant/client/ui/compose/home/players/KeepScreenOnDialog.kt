@@ -1,5 +1,7 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.compose.ui.Modifier
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +29,7 @@ fun KeepScreenOnDialog(
         text = { Text(stringResource(Res.string.keep_screen_on_body)) },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 onClick = {
                     onConfirm()
                     onDismissRequest()
@@ -34,7 +37,7 @@ fun KeepScreenOnDialog(
             ) { Text(stringResource(Res.string.common_continue)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismissRequest) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },

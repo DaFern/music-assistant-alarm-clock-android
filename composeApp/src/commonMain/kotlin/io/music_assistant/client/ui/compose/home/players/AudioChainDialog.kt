@@ -2,6 +2,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -174,7 +175,7 @@ private fun OriginRow(
     Text(
         text = stringResource(Res.string.quality_dialog_played_from, origin.displayName),
         modifier = if (origin.opensItemDetails) {
-            Modifier.clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(origin) }
+            Modifier.tvFocus().clickable(role = Role.Button, onClickLabel = openLabel) { onOpen(origin) }
         } else {
             Modifier
         },

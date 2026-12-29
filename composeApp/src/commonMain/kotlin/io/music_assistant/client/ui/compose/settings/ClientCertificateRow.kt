@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,8 +53,8 @@ internal fun ClientCertificateRow(
             )
         }
         alias?.let {
-            TextButton(onClick = onClear) { Text(stringResource(Res.string.settings_client_certificate_clear)) }
+            TextButton(modifier = Modifier.tvFocus(), onClick = onClear) { Text(stringResource(Res.string.settings_client_certificate_clear)) }
         }
-        TextButton(onClick = onChoose) { Text(stringResource(Res.string.settings_client_certificate_choose)) }
+        TextButton(modifier = Modifier.tvFocus(), onClick = onChoose) { Text(stringResource(Res.string.settings_client_certificate_choose)) }
     }
 }

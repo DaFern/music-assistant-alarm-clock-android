@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.settings.sections
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -115,7 +116,7 @@ private fun ServerInfoSection(
         }
 
         OutlinedButton(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().tvFocus(),
             onClick = onDisconnect,
         ) {
             Text(stringResource(Res.string.settings_disconnect))

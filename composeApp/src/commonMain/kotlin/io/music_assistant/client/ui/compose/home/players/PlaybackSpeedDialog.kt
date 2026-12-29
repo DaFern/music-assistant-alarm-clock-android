@@ -2,6 +2,7 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -103,6 +104,7 @@ fun PlaybackSpeedDialog(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PRESETS.forEach { preset ->
                         FilterChip(
+                            modifier = Modifier.tvFocus(tint = false),
                             selected = abs(selected - preset) < SPEED_STEP / 2,
                             onClick = { selected = preset },
                             label = { Text("${formatDecimal(preset, 2)}x") },
@@ -112,6 +114,7 @@ fun PlaybackSpeedDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Slider(
+                    modifier = Modifier.tvSliderNavigation(),
                     value = selected.toFloat(),
                     onValueChange = { selected = snapSpeed(it.toDouble()) },
                     valueRange = MIN_SPEED.toFloat()..MAX_SPEED.toFloat(),
@@ -123,10 +126,11 @@ fun PlaybackSpeedDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismissRequest) {
+                    TextButton(modifier = Modifier.tvFocus(), onClick = onDismissRequest) {
                         Text(stringResource(Res.string.common_cancel))
                     }
                     TextButton(
+                        modifier = Modifier.tvFocus(),
                         onClick = {
                             onConfirm(selected)
                             onDismissRequest()

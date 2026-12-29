@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,12 +104,12 @@ fun <T> MultiSelectDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(working) }) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = { onConfirm(working) }) {
                 Text(stringResource(Res.string.common_done))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.tvFocus(), onClick = onDismiss) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },
@@ -122,11 +123,11 @@ private fun OptionRow(
     onToggle: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+        modifier = Modifier.fillMaxWidth().tvFocus().clickable(onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        Checkbox(modifier = Modifier.tvFocus(tint = false), checked = checked, onCheckedChange = { onToggle() })
         Text(
             text = label,
             modifier = Modifier.weight(1f),

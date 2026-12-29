@@ -3,6 +3,7 @@
 
 package io.music_assistant.client.ui.compose.home
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -207,6 +208,7 @@ fun HomeScreen(
                                 ) {
                                     // Keep at least one row visible: block disabling the last enabled one.
                                     Switch(
+                                        modifier = Modifier.tvFocus(tint = false),
                                         checked = enabled,
                                         enabled = !enabled || enabledCount > 1,
                                         onCheckedChange = { newEnabled ->
@@ -325,7 +327,7 @@ private fun LandingPageTopBar(
             )
         },
         actions = {
-            IconButton(onClick = onToggleEditMode) {
+            IconButton(modifier = Modifier.tvFocus(), onClick = onToggleEditMode) {
                 Icon(
                     imageVector = if (editMode) Icons.Default.Done else Icons.Default.Edit,
                     contentDescription = stringResource(
@@ -335,7 +337,7 @@ private fun LandingPageTopBar(
             }
 
             if (!editMode) {
-                IconButton(onClick = onRefresh) {
+                IconButton(modifier = Modifier.tvFocus(), onClick = onRefresh) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(Res.string.refresh),

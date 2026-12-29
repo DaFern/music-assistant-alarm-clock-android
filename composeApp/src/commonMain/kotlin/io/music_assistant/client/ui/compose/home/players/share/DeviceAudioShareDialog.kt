@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players.share
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,6 +70,7 @@ fun DeviceAudioShareDialog(
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.tvFocus(),
                 enabled = !launching,
                 onClick = {
                     launching = true
@@ -80,7 +82,7 @@ fun DeviceAudioShareDialog(
             ) { Text(stringResource(Res.string.device_audio_intro_continue)) }
         },
         dismissButton = {
-            TextButton(enabled = !launching, onClick = onDismissRequest) {
+            TextButton(modifier = Modifier.tvFocus(), enabled = !launching, onClick = onDismissRequest) {
                 Text(stringResource(Res.string.common_cancel))
             }
         },

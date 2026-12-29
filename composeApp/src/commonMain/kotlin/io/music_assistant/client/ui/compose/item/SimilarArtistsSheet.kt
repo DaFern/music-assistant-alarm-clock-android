@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.item
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import io.music_assistant.client.ui.compose.common.AdaptiveSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
@@ -59,18 +61,21 @@ fun SimilarArtistsSheet(
     libraryActions: LibraryActions,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
-        modifier = Modifier.boundedModalSheet(),
-        onDismissRequest = onDismiss,
-        sheetState = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        ),
-        dragHandle = null,
-        // Content fills to the edge; the nav-bar/safe-area inset would otherwise show as an
-        // empty bottom band (pointless on iOS, which has no button bar). Matches BottomSheet.kt.
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-    ) {
+    AdaptiveSheet(onDismiss, mobile = { body ->
+        ModalBottomSheet(
+            modifier = Modifier.boundedModalSheet(),
+            onDismissRequest = onDismiss,
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+            ),
+            dragHandle = null,
+            // Content fills to the edge; the nav-bar/safe-area inset would otherwise show as an
+            // empty bottom band (pointless on iOS, which has no button bar). Matches BottomSheet.kt.
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+            content = body,
+        )
+    }) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(SHEET_HEIGHT_FRACTION)) {
             Header(onDismiss)
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
@@ -123,7 +128,7 @@ private fun Header(onDismiss: () -> Unit) {
         )
         IconButton(
             onClick = onDismiss,
-            modifier = Modifier.align(Alignment.CenterEnd),
+            modifier = Modifier.align(Alignment.CenterEnd).tvFocus(),
         ) {
             Icon(
                 imageVector = Icons.Default.Close,

@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -441,7 +442,7 @@ private fun ViewAllButton(
     TextButton(
         modifier = Modifier.semantics {
             contentDescription = viewAllContentDescription
-        },
+        }.tvFocus(),
         onClick = {
             onNavigateToList(rowTitle, itemList)
         },
@@ -481,7 +482,7 @@ private fun <T> FilterSelector(
                     if (chipContentDescription != null) {
                         contentDescription = chipContentDescription
                     }
-                },
+                }.tvFocus(tint = false),
             selected = true,
             onClick = { expanded = true },
             label = {
@@ -500,6 +501,7 @@ private fun <T> FilterSelector(
         ) {
             options.forEach {
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(optionLabels(it)) },
                     onClick = {
                         expanded = false

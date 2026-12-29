@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
 import androidx.compose.foundation.clickable
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,7 +55,7 @@ private fun MusicAssistantDescription() {
             text = stringResource(Res.string.settings_about_learn_more),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable { uriHandler.openUri("https://music-assistant.io") },
+            modifier = Modifier.tvFocus().clickable { uriHandler.openUri("https://music-assistant.io") },
         )
     }
 }
@@ -73,7 +74,7 @@ private fun AppVersionSection(appVersion: AppVersion) {
             text = stringResource(Res.string.settings_app_documentation),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable { uriHandler.openUri("https://music-assistant.github.io/mobile-app/") },
+            modifier = Modifier.tvFocus().clickable { uriHandler.openUri("https://music-assistant.github.io/mobile-app/") },
         )
     }
 }

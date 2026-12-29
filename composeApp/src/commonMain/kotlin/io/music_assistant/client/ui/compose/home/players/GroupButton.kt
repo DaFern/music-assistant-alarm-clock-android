@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -39,7 +40,7 @@ fun GroupButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .size(ContainerSize)
-            .clickable(
+            .tvFocus().clickable(
                 onClick = onClick,
                 role = Role.Button,
                 interactionSource = null,

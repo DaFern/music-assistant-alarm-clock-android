@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.common.items
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -52,6 +53,7 @@ fun ActionDropdown(
         // selected label can wrap while keeping the icon and trailing arrow aligned.
         Row(
             modifier = Modifier
+                .tvFocus()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth()
                 .clip(shape)
@@ -72,6 +74,7 @@ fun ActionDropdown(
             options.forEach { action ->
                 val itemAction = action.toItemAction()
                 DropdownMenuItem(
+                    modifier = Modifier.tvFocus(),
                     text = { Text(stringResource(itemAction.title())) },
                     leadingIcon = {
                         Icon(

@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.item
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -678,6 +679,7 @@ private fun TabsBar(
                 tabs.forEachIndexed { i, tab ->
                     val selected = i == selectedIndex
                     Tab(
+                        modifier = Modifier.tvFocus(),
                         selected = selected,
                         onClick = { onTabSelected(i) },
                         text = {
@@ -1413,7 +1415,7 @@ private fun ChapterRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .tvFocus().clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,

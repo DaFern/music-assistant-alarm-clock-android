@@ -5,6 +5,8 @@ package io.music_assistant.client.ui.compose.home.players
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -85,6 +87,7 @@ fun PlayerBadgesRow(
     keepScreenOn: Boolean,
     onToggleKeepScreenOn: (current: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    autoplayModifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
@@ -125,6 +128,7 @@ fun PlayerBadgesRow(
             val hasSomethingToPlay = queueInfo.currentItem != null
             val on = isDynamic || (autoplayEnabled && !repeatLocked)
             AutoplayBadge(
+                modifier = autoplayModifier,
                 tint = tint,
                 on = on,
                 repeatLocked = repeatLocked && !isDynamic,
@@ -203,8 +207,9 @@ private fun CrossfadeBadge(tint: Color, on: Boolean, onClick: (() -> Unit)?) {
 }
 
 @Composable
-private fun AutoplayBadge(tint: Color, on: Boolean, repeatLocked: Boolean, onClick: (() -> Unit)?) {
+private fun AutoplayBadge(tint: Color, on: Boolean, repeatLocked: Boolean, onClick: (() -> Unit)?, modifier: Modifier) {
     BadgePill(
+        modifier = modifier,
         contentDescription = stringResource(
             when {
                 repeatLocked -> Res.string.cd_autoplay_repeat_locked
@@ -257,12 +262,15 @@ internal fun BadgePill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val container = if (on) {
+    val focus = rememberTvFocus()
+    val container = if (focus?.focused == true) {
+        MaterialTheme.colorScheme.primary
+    } else if (on) {
         tint
     } else {
         MaterialTheme.colorScheme.scrim.copy(alpha = BADGE_PILL_ALPHA)
     }
-    val contentColor = if (on) tint.contentColorByLuminance() else tint
+    val contentColor = if (focus?.focused == true) container.tvInk() else if (on) tint.contentColorByLuminance() else tint
 
     Row(
         modifier = modifier
@@ -270,6 +278,7 @@ internal fun BadgePill(
             // Clip first so the ripple is clipped to the pill too.
             .clip(BADGE_PILL_SHAPE)
             .background(container)
+            .then(focus?.modifier ?: Modifier)
             .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .clearAndSetSemantics { this.contentDescription = contentDescription },

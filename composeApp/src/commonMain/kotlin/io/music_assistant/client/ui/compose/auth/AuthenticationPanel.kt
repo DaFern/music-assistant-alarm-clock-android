@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.auth
 
+import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
+import io.music_assistant.client.ui.compose.common.AccentButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,7 +85,7 @@ fun AuthenticationPanel(
             )
 
             OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvFocus(),
                 onClick = { viewModel.logout() },
             ) {
                 Text(stringResource(Res.string.auth_logout))
@@ -100,6 +101,7 @@ fun AuthenticationPanel(
                     providers.forEachIndexed { index, provider ->
                         when (provider.type) {
                             "builtin" -> Tab(
+                                modifier = Modifier.tvFocus(),
                                 selected = index == selectedTab,
                                 onClick = { selectedTab = index },
                                 text = {
@@ -108,6 +110,7 @@ fun AuthenticationPanel(
                             )
 
                             "homeassistant" -> Tab(
+                                modifier = Modifier.tvFocus(),
                                 selected = index == selectedTab,
                                 onClick = { selectedTab = index },
                                 text = {
@@ -126,7 +129,7 @@ fun AuthenticationPanel(
                 providers.getOrNull(selectedTab)?.let { provider ->
                     when (provider.type) {
                         "builtin" -> BuiltinAuthForm(viewModel, provider)
-                        "homeassistant" -> Button(
+                        "homeassistant" -> AccentButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { viewModel.login(provider) },
                             enabled = authState !is AuthState.Loading,
@@ -144,7 +147,7 @@ fun AuthenticationPanel(
                     text = stringResource(Res.string.auth_loading_providers),
                     textAlign = TextAlign.Center,
                 )
-                Button(
+                AccentButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { viewModel.loadProviders() },
                 ) {
@@ -212,7 +215,7 @@ private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthPr
             )
         } else {
             TextField(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).tvFocus(tint = false),
                 value = username,
                 onValueChange = { viewModel.username.value = it },
                 label = { Text(stringResource(Res.string.auth_username)) },
@@ -237,7 +240,7 @@ private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthPr
         }
 
         TextButton(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().tvFocus(),
             onClick = { useToken = !useToken },
             contentPadding = PaddingValues(0.dp),
         ) {
@@ -248,7 +251,7 @@ private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthPr
             )
         }
 
-        Button(
+        AccentButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = login,
             enabled = canLogin,
@@ -271,7 +274,7 @@ private fun SecretTextField(
     var isVisible by remember { mutableStateOf(false) }
 
     TextField(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp).tvFocus(tint = false),
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
@@ -281,7 +284,7 @@ private fun SecretTextField(
             PasswordVisualTransformation()
         },
         trailingIcon = {
-            IconButton(onClick = { isVisible = !isVisible }) {
+            IconButton(modifier = Modifier.tvFocus(), onClick = { isVisible = !isVisible }) {
                 Icon(
                     imageVector = if (isVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                     contentDescription = if (isVisible) hideDescription else showDescription,
