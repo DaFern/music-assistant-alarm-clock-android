@@ -25,6 +25,7 @@ import io.music_assistant.client.services.isAnyQueueItemPlaying
 import io.music_assistant.client.settings.SettingsRepository
 import io.music_assistant.client.ui.compose.App
 import io.music_assistant.client.ui.compose.TelevisionApp
+import io.music_assistant.client.updates.ProvideFamilyUpdates
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -86,7 +87,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
         setContent {
-            if (television) TelevisionApp() else App()
+            ProvideFamilyUpdates {
+                if (television) TelevisionApp() else App()
+            }
         }
     }
 

@@ -2,9 +2,13 @@
 
 [![Download MA Family APK for Android (ARM64)](https://img.shields.io/badge/Download_MA_Family-Android_APK_%C2%B7_ARM64-176B42?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-arm64.apk)
 
-Open the downloaded APK on your phone, install **MA Family**, and sign in to your
+[Download for 32-bit ARM Android TV and phones (ARMv7)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-armeabi-v7a.apk)
+
+Use ARM64 for modern phones and 64-bit Android TV, or ARMv7 for a 32-bit Android
+system (even on a 64-bit processor). Open the APK, install **MA Family**, and sign in to your
 customised server. No GitHub account, ZIP extraction or official app is required.
 If Android asks which app should finish browser sign-in, choose **MA Family**.
+On TV, scan the QR code with your phone and confirm the matching number.
 
 Unofficial fork of Music Assistant Mobile `android-v1.0.0` for the
 [Family Guard server](https://github.com/DaFern/music-assistant-alarm-clock-server).
@@ -14,8 +18,21 @@ Red automatic flags require confirmation to allow the recording for everyone. Gr
 restores detection. A manual mark can be undone directly.
 
 The package `io.music_assistant.client.ferny` can coexist with the official app.
-This test release uses a temporary signing key. A future update may require
-uninstalling MA Family and signing in again.
+If you installed a temporary-key test build, uninstall MA Family once before
+installing the permanently signed release. This clears local settings and sign-in.
+
+### Updating on Android TV and phones
+
+Open **Settings → Updates** to see what's new or check manually. MA Family checks
+GitHub Releases daily while in use. Choose **Allow installation** if prompted,
+return to MA Family, then select **Download and install** and confirm in Android.
+The app checks the APK's size, SHA-256, architecture, package, version and signing
+certificate. Future in-place updates keep your sign-in and settings.
+
+Maintainers: run **MA Family Android** on `android` with **Publish** selected
+and supply release notes. Only published builds are offered in the app. Both ARM
+packages use the same permanent signing identity. Keep the workflow's run counter
+increasing: run `N` produces `-ferny.N` with Android version code `20 + N`.
 
 ## Upstream Music Assistant Mobile app
 

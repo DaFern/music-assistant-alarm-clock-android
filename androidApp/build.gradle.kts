@@ -14,6 +14,11 @@ val appVersionName: String = providers
     .getProperty("APP_VERSION_NAME")
     ?: error("APP_VERSION_NAME is missing in version.properties")
 
+// Family release 1 shipped as code 21. CI uses a monotonically increasing run number.
+val familyBuild = providers.gradleProperty("familyBuild").orNull?.toInt()?.also {
+    require(it in 2..2_099_999_980)
+}
+
 android {
     namespace = "io.music_assistant.client"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -22,8 +27,8 @@ android {
         applicationId = "io.music_assistant.client.ferny"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 21
-        versionName = "$appVersionName-ferny.1"
+        versionCode = 20 + (familyBuild ?: 1)
+        versionName = "$appVersionName-ferny.${familyBuild ?: 1}"
     }
     packaging {
         resources {
@@ -52,7 +57,8 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // CI signs in a separate clean job, never exposing the key to Gradle.
+            signingConfig = if (familyBuild == null) signingConfigs.getByName("release") else null
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

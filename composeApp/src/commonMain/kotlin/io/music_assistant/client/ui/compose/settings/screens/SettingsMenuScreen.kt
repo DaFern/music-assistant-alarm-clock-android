@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.ui.compose.settings.AppSettingsNav
@@ -37,6 +38,9 @@ import musicassistantclient.composeapp.generated.resources.settings_tap
 import musicassistantclient.composeapp.generated.resources.settings_tap_subtitle
 import org.jetbrains.compose.resources.stringResource
 
+// Only the Android distribution supplies a package installer.
+internal val LocalUpdatesTile = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
+
 @Composable
 fun SettingsMenuScreen(
     showCarSettings: Boolean,
@@ -44,6 +48,7 @@ fun SettingsMenuScreen(
     navigateTo: (AppSettingsNav) -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val updates = LocalUpdatesTile.current
     Surface(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 320.dp),
@@ -98,6 +103,10 @@ fun SettingsMenuScreen(
                         onClick = { navigateTo(AppSettingsNav.Tap) },
                     )
                 }
+            }
+
+            if (updates != null) {
+                item(key = "family-updates") { updates() }
             }
 
             item {

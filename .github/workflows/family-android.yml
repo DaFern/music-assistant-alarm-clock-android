@@ -4,9 +4,20 @@ on:
     branches:
       - android
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish both tested APKs as the latest MA Family release
+        type: boolean
+        default: false
+      notes:
+        description: What's new (required when publishing)
+        type: string
 
 permissions:
   contents: read
+
+env:
+  ORG_GRADLE_PROJECT_familyBuild: ${{ github.run_number }}
 
 jobs:
   tests:
@@ -54,7 +65,7 @@ jobs:
           if not suites:
               raise SystemExit("No test reports found")
           PY
-  apk:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     steps:
@@ -65,28 +76,72 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Compile debug and initialise the runner signing key
-        run: ./gradlew :androidApp:assembleDebug
-      - name: Assemble and verify non-debuggable ARM test APKs
+      - name: Build unsigned release APKs
+        run: ./gradlew :androidApp:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-signing-input
+          path: androidApp/build/outputs/apk/release/*-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  apk:
+    needs: build
+    if: github.ref == 'refs/heads/android'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-signing-input
+          path: unsigned
+      - name: Sign both ARM packages with the permanent MA Family key
+        env:
+          KEYSTORE: ${{ secrets.MA_FAMILY_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.MA_FAMILY_KEYSTORE_PASSWORD }}
         run: |
-          ./gradlew :androidApp:assembleSelfSignedRelease
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/ma-family.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
           tools="$ANDROID_HOME/build-tools/36.0.0"
           shopt -s nullglob
           for abi in arm64-v8a armeabi-v7a; do
-            apk=(androidApp/build/outputs/apk/selfSignedRelease/*"$abi"*.apk)
-            test "${#apk[@]}" -eq 1
-            "$tools/apksigner" verify "${apk[0]}"
-            "$tools/aapt" dump badging "${apk[0]}" > apk-info.txt
+            input=(unsigned/*"$abi"*-unsigned.apk)
+            test "${#input[@]}" -eq 1
+            "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias ma-family \
+              --ks-pass env:KEY_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out "MA-Family-${abi%-v8a}.apk" "${input[0]}"
+          done
+      - name: Verify signer, version, ABI and launcher
+        id: verify
+        run: |
+          set -euo pipefail
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          expected=3a8e1f4552fe9d1d3e145a45ef23fae881078f21e3391514a1d04e236dec7fcd
+          for abi in arm64-v8a armeabi-v7a; do
+            output="MA-Family-${abi%-v8a}.apk"
+            "$tools/apksigner" verify --print-certs "$output" > signer.txt
+            grep -Fx "Signer #1 certificate SHA-256 digest: $expected" signer.txt
+            "$tools/aapt" dump badging "$output" > apk-info.txt
             grep -F "package: name='io.music_assistant.client.ferny'" apk-info.txt
+            grep -F "versionCode='$((20 + GITHUB_RUN_NUMBER))'" apk-info.txt
+            name=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" apk-info.txt)
+            [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+-ferny\.$GITHUB_RUN_NUMBER$ ]]
+            test "${version:-$name}" = "$name"
+            version="$name"
             grep -F "application-label:'MA Family'" apk-info.txt
             grep -E "^native-code:[[:space:]]+'$abi'[[:space:]]*$" apk-info.txt
             if grep -q application-debuggable apk-info.txt; then exit 1; fi
-            "$tools/aapt" dump xmltree "${apk[0]}" AndroidManifest.xml > manifest.txt
+            "$tools/aapt" dump xmltree "$output" AndroidManifest.xml > manifest.txt
             grep -F 'android.intent.category.LEANBACK_LAUNCHER' manifest.txt
-            output="MA-Family-${abi%-v8a}.apk"
-            cp "${apk[0]}" "$output"
+            grep -F 'android.permission.REQUEST_INSTALL_PACKAGES' manifest.txt
             sha256sum "$output" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: MA-Family-arm64
@@ -97,3 +152,31 @@ jobs:
           name: MA-Family-armeabi-v7a
           path: MA-Family-armeabi-v7a.apk
           if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/android' && inputs.publish
+    needs: [tests, apk]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: ma-family-publication
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MA-Family-*
+          merge-multiple: true
+      - name: Publish the tested pair together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          test -n "$NOTES"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/android" --jq .commit.sha)" = "$GITHUB_SHA"
+          latest=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          [[ "$latest" =~ -ferny\.([0-9]+)$ ]]
+          (( GITHUB_RUN_NUMBER > BASH_REMATCH[1] ))
+          gh release create "v$VERSION" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "MA Family $VERSION for Android" --notes "$NOTES" --latest \
+            MA-Family-arm64.apk MA-Family-armeabi-v7a.apk
