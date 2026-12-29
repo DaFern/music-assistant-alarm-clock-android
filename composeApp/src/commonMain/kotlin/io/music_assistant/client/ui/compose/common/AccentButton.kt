@@ -58,7 +58,7 @@ internal fun AccentFilterChip(
         colors = if (focus?.focused == true) FilterChipDefaults.filterChipColors(
             containerColor = accent, selectedContainerColor = accent,
             labelColor = ink, selectedLabelColor = ink,
-            trailingIconColor = ink, selectedTrailingIconColor = ink,
+            iconColor = ink, selectedTrailingIconColor = ink,
         ) else FilterChipDefaults.filterChipColors(),
     )
 }
