@@ -1,9 +1,12 @@
 package io.music_assistant.client.ui.compose.common
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,12 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +32,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures.track
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.playerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
@@ -42,6 +51,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalTestApi::class)
@@ -90,6 +100,42 @@ class FamilyControlsTest {
         undo.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
         rule.onNodeWithContentDescription("Family Guard off, turn on").assertIsFocused()
         rule.runOnIdle { assertEquals(1, client.sent.size) }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun tvGuardShowsSlashOrGreenTickWhileTheRemoteStaysOnIt() {
+        rule.setContent {
+            val mode = LocalInputModeManager.current
+            LaunchedEffect(mode) { mode.requestInputMode(InputMode.Keyboard) }
+            val scope = rememberCoroutineScope()
+            val session = remember { FamilySession(client, scope, GrantedScopes(setOf("*"))) { true } }
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
+                CompositionLocalProvider(LocalFamily provides session, LocalTelevision provides true) {
+                    Row { FamilyControls(playerData(current.value), Color.White) }
+                }
+            }
+        }
+        val off = rule.onNodeWithContentDescription("Family Guard off, turn on")
+        val on = rule.onNodeWithContentDescription("Family Guard on, turn off")
+        fun PixelMap.hasGreenTick(): Boolean {
+            val cx = width / 2 + with(rule.density) { 8.dp.roundToPx() }
+            val cy = height / 2 + with(rule.density) { 8.dp.roundToPx() }
+            val radius = with(rule.density) { 5.dp.roundToPx() }
+            val colours = (cx - radius..cx + radius).map { this[it, cy] }
+            return colours.any { it.green > it.red + 0.3f } && colours.any { it.green < 0.3f }
+        }
+        off.performSemanticsAction(SemanticsActions.RequestFocus)
+        val crossed = off.assertIsFocused().captureToImage().toPixelMap()
+        assertTrue("Slash crosses the face", crossed[crossed.width / 2, crossed.height / 2].red < 0.25f)
+        assertTrue(!crossed.hasGreenTick())
+        rule.runOnIdle { current.value = current.value.copy(info = current.value.info.copy(familyMode = true)) }
+        val checked = on.assertIsFocused().captureToImage().toPixelMap()
+        assertTrue("Slash disappears", checked[checked.width / 2, checked.height / 2].red > 0.7f)
+        assertTrue("Tick contrasts with its green disc", checked.hasGreenTick())
+        on.performKeyInput { pressKey(Key.DirectionLeft) }
+        rule.onNodeWithContentDescription("Mark as clean for everyone").assertIsFocused()
+        assertTrue(on.captureToImage().toPixelMap().hasGreenTick())
     }
 
     @Test

@@ -1,7 +1,13 @@
 package io.music_assistant.client.ui.compose.common
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.material.icons.outlined.ChildCare
 import androidx.compose.material.icons.outlined.NoAccounts
@@ -21,10 +27,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,7 +56,9 @@ import io.music_assistant.client.data.repository.FamilySession
 import io.music_assistant.client.data.repository.Rating
 import io.music_assistant.client.data.repository.recording
 import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.rememberTvFocus
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
 import org.koin.compose.koinInject
@@ -242,15 +257,51 @@ internal fun FamilyControls(
             confirmationKey = remember(session, queue.id, item) { Any() },
         ) { session.editPlaying(queue.id, item, status) }
     }
+    val focus = rememberTvFocus()
+    val accent = MaterialTheme.colorScheme.primary
+    val label = if (queue.familyMode) "Family Guard on, turn off" else "Family Guard off, turn on"
+    val faceTint = if (queue.familyMode) allowedTint else tint
     IconButton(
-        modifier = Modifier.size(size).tvFocus(),
-        enabled = available && (!saving || LocalTelevision.current),
+        modifier = Modifier.size(size).then(focus?.modifier ?: Modifier)
+            .then(if (focus?.focused == true) Modifier.background(accent, RoundedCornerShape(8.dp)) else Modifier),
+        enabled = available && (!saving || focus != null),
         onClick = { if (!saving) session.guard(queue.id, !queue.familyMode) },
     ) {
-        Icon(
-            if (queue.familyMode) Icons.Outlined.ChildCare else Icons.Outlined.NoAccounts,
-            contentDescription = if (queue.familyMode) "Family Guard on, turn off" else "Family Guard off, turn on",
-            tint = if (queue.familyMode) allowedTint else tint,
-        )
+        if (focus != null) {
+            TvGuardIcon(queue.familyMode, label, if (focus.focused) accent.tvInk() else faceTint)
+        } else {
+            Icon(
+                if (queue.familyMode) Icons.Outlined.ChildCare else Icons.Outlined.NoAccounts,
+                contentDescription = label,
+                tint = faceTint,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvGuardIcon(on: Boolean, label: String, tint: Color) {
+    Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+        // Clear a narrow gap in just the face so the slash reads over artwork and focus.
+        val slash = if (on) Modifier else Modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                val inset = 3.dp.toPx()
+                val start = Offset(inset, inset)
+                val end = Offset(size.width - inset, size.height - inset)
+                drawLine(Color.Transparent, start, end, 5.dp.toPx(), StrokeCap.Round, blendMode = BlendMode.Clear)
+                drawLine(tint, start, end, 2.5.dp.toPx(), StrokeCap.Round)
+            }
+        Icon(Icons.Outlined.ChildCare, contentDescription = label, modifier = Modifier.size(24.dp).then(slash), tint = tint)
+        if (on) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.BottomEnd).size(16.dp)
+                    .background(allowedTint, CircleShape).border(1.dp, Color.Black, CircleShape),
+                tint = Color.Black,
+            )
+        }
     }
 }
