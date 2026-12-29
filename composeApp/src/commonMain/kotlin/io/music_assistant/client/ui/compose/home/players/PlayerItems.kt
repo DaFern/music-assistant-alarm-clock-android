@@ -101,11 +101,13 @@ import io.music_assistant.client.ui.compose.common.FamilyControls
 import io.music_assistant.client.ui.compose.common.libraryName
 import io.music_assistant.client.ui.compose.common.playingRating
 import io.music_assistant.client.ui.compose.common.withExplicit
+import io.music_assistant.client.ui.compose.common.withExplicitBadge
 import musicassistantclient.composeapp.generated.resources.queue_label
 import io.music_assistant.client.ui.compose.common.items.artistNavigation
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.fadingEdges
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
@@ -578,7 +580,7 @@ fun FullPlayerItem(
                                     modifier = Modifier.size(48.dp),
                                 )
                             }
-                            FamilyControls(item, controlTint, 48.dp)
+                            FamilyControls(item, controlTint, 48.dp, tvTransportFocus)
                             if (lyricsAvailable) {
                                 IconButton(modifier = Modifier.tvFocus(), onClick = onLyricsClick) {
                                     Icon(
@@ -1046,7 +1048,10 @@ private fun PlayerTrackInfo(
                 .basicMarquee()
                 .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
                 .alphaOn(poweredOff || hasTitle),
-            text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
+            text = trackName.withExplicitBadge(
+                if (poweredOff) null else item.playingRating,
+                television = LocalTelevision.current,
+            ),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

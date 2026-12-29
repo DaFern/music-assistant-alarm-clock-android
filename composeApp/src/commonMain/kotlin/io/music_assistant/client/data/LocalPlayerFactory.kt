@@ -8,7 +8,6 @@ import io.music_assistant.client.utils.sendspinClock
 import io.music_assistant.sendspin.SendspinPlayer
 import io.music_assistant.sendspin.api.AudioSink
 import io.music_assistant.sendspin.api.DecoderFactory
-import io.music_assistant.sendspin.api.DeviceInfo
 import io.music_assistant.sendspin.api.EncoderFactory
 import io.music_assistant.sendspin.api.LocalPlayerConfig
 import io.music_assistant.sendspin.api.SendspinDeps
@@ -40,6 +39,7 @@ class SendspinLocalPlayerFactory(
     private val networkMonitor: NetworkMonitor,
     private val httpClientFactory: HttpClientFactory,
     private val appVersion: AppVersion,
+    private val isTelevision: Boolean,
 ) : LocalPlayerFactory {
     override fun create(
         config: StateFlow<LocalPlayerConfig?>,
@@ -55,11 +55,7 @@ class SendspinLocalPlayerFactory(
             online = networkMonitor.isAvailable,
             approvePairing = approvePairing,
             audioDispatcher = audioDispatcher,
-            deviceInfo = DeviceInfo(
-                productName = "Mobile Application",
-                manufacturer = "Music Assistant",
-                softwareVersion = appVersion.name,
-            ),
+            deviceInfo = localPlayerDeviceInfo(isTelevision, appVersion.name),
             clock = sendspinClock,
             encoders = encoders,
         ),

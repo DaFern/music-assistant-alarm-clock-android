@@ -3,4 +3,6 @@
 package io.music_assistant.client.player
 
 /** Platform handle for services that need one (Android: the application Context). */
-expect class PlatformContext
+expect class PlatformContext {
+    val isTelevision: Boolean
+}

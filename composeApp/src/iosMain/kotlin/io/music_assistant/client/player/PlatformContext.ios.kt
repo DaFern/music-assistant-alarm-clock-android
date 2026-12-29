@@ -2,4 +2,6 @@
 
 package io.music_assistant.client.player
 
-actual class PlatformContext
+actual class PlatformContext {
+    actual val isTelevision: Boolean = false
+}

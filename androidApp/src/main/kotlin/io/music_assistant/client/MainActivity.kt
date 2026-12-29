@@ -3,8 +3,6 @@ package io.music_assistant.client
 import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -20,6 +18,7 @@ import io.music_assistant.client.auth.CustomTabsOAuthHandler
 import io.music_assistant.client.auth.OAuthHandler
 import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.input.VolumeButtonService
+import io.music_assistant.client.player.isTelevision
 import io.music_assistant.client.services.MainMediaPlaybackService
 import io.music_assistant.client.services.isAnyQueueItemPlaying
 import io.music_assistant.client.settings.SettingsRepository
@@ -49,9 +48,7 @@ class MainActivity : ComponentActivity() {
         // Lock orientation on compact devices, unless the user opted out. The
         // manifest declares no screenOrientation, so re-applying this live only
         // triggers a configuration change the activity already handles itself.
-        val television = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
-            Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        val television = isTelevision()
         settings.allowLandscapeOnAllDevices.asLiveData()
             .observe(this) { allowLandscape ->
                 requestedOrientation = when {

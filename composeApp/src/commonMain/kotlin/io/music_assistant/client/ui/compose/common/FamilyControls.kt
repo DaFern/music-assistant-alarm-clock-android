@@ -1,6 +1,5 @@
 package io.music_assistant.client.ui.compose.common
 
-import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explicit
@@ -14,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -22,7 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +42,8 @@ import io.music_assistant.client.data.repository.Explicit
 import io.music_assistant.client.data.repository.FamilySession
 import io.music_assistant.client.data.repository.Rating
 import io.music_assistant.client.data.repository.recording
+import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.utils.tvFocus
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
 import org.koin.compose.koinInject
@@ -105,6 +114,20 @@ internal fun Track.effectiveRating(rating: Rating?): Explicit? =
 
 internal fun String.withExplicit(status: Explicit?) = if (status?.marked == true) "🅴 $this" else this
 
+private val explicitTint = Color(0xFFE5484D)
+
+internal fun String.withExplicitBadge(status: Explicit?, television: Boolean): AnnotatedString {
+    if (!television || status?.marked != true) return AnnotatedString(withExplicit(status))
+    return buildAnnotatedString {
+        // A text E on a solid chip avoids the TV font's monochrome boxed glyph.
+        withStyle(SpanStyle(color = Color.White, background = explicitTint, fontWeight = FontWeight.Bold)) {
+            append("\u202FE\u202F")
+        }
+        append(" ")
+        append(this@withExplicitBadge)
+    }
+}
+
 internal val PlayerData.playingRating: Explicit?
     get() {
         val queue = queueInfo ?: return null
@@ -126,9 +149,12 @@ private fun RatingButton(
     enabled: Boolean,
     tint: Color,
     size: Dp,
+    modifier: Modifier = Modifier,
+    saving: Boolean = false,
+    confirmationKey: Any? = null,
     save: () -> Unit,
 ) {
-    var confirming by remember(status, enabled) { mutableStateOf(false) }
+    var confirming by remember(status, enabled, saving, confirmationKey) { mutableStateOf(false) }
     val label = when (status) {
         Explicit.UNMARKED -> "Mark explicit"
         Explicit.MANUAL -> "Undo explicit mark"
@@ -136,16 +162,21 @@ private fun RatingButton(
         Explicit.CLEAN -> "Restore automatic detection"
     }
     IconButton(
-        modifier = Modifier.size(size).tvFocus(),
-        enabled = enabled,
-        onClick = { if (status == Explicit.DETECTED) confirming = true else save() },
+        modifier = modifier.size(size).tvFocus(),
+        // Disabling a focused TV button drops D-pad focus for the whole player.
+        enabled = enabled && (!saving || LocalTelevision.current),
+        onClick = {
+            if (!saving) {
+                if (status == Explicit.DETECTED) confirming = true else save()
+            }
+        },
     ) {
         Icon(
             Icons.Filled.Explicit,
             contentDescription = label,
             tint = when (status) {
                 Explicit.CLEAN -> allowedTint
-                Explicit.DETECTED, Explicit.MANUAL -> Color(0xFFE5484D)
+                Explicit.DETECTED, Explicit.MANUAL -> explicitTint
                 Explicit.UNMARKED -> tint.copy(alpha = 0.55f)
             },
         )
@@ -177,26 +208,44 @@ internal fun TrackRatingButton(track: Track, rating: Rating?) {
 }
 
 @Composable
-internal fun FamilyControls(player: PlayerData, tint: Color, size: Dp = 44.dp) {
-    val session = LocalFamily.current ?: return
-    val queue = player.queueInfo ?: return
-    if (player.externalSource != null) return
-    val busy by session.busy.collectAsStateWithLifecycle()
-    val available = session.canControl && queue.available && queue.id !in busy
+internal fun FamilyControls(
+    player: PlayerData,
+    tint: Color,
+    size: Dp = 44.dp,
+    tvTransportFocus: FocusRequester? = null,
+) {
+    val session = LocalFamily.current
+    val queue = player.queueInfo
     val status = player.playingRating
-    val item = queue.activeItemId
-    if (status != null && item != null) {
-        key(session, queue.id, item) {
-            RatingButton(
-                status, queue.currentItem?.track?.displayName.orEmpty(),
-                available && (status.clean == null || session.canEdit), tint, size,
-            ) { session.editPlaying(queue.id, item, status) }
+    val item = queue?.activeItemId
+    val available = session?.canControl == true && queue?.available == true
+    val canRate = available && status != null && (status.clean == null || session?.canEdit == true)
+    var ratingFocused by remember { mutableStateOf(false) }
+    if (tvTransportFocus != null && ratingFocused && !canRate) {
+        // Queue and player pushes can temporarily disagree, removing the focused button.
+        SideEffect {
+            ratingFocused = false
+            tvTransportFocus.requestFocus()
         }
+    }
+    if (session == null || queue == null || player.externalSource != null) return
+    val busy by session.busy.collectAsStateWithLifecycle()
+    val saving = queue.id in busy
+    if (status != null && item != null) {
+        RatingButton(
+            status, queue.currentItem?.track?.displayName.orEmpty(), canRate, tint, size,
+            modifier = if (tvTransportFocus == null) Modifier else Modifier.onFocusChanged {
+                ratingFocused = it.isFocused
+            },
+            saving = saving,
+            // Reset any confirmation for the old recording without replacing the focus target.
+            confirmationKey = remember(session, queue.id, item) { Any() },
+        ) { session.editPlaying(queue.id, item, status) }
     }
     IconButton(
         modifier = Modifier.size(size).tvFocus(),
-        enabled = available,
-        onClick = { session.guard(queue.id, !queue.familyMode) },
+        enabled = available && (!saving || LocalTelevision.current),
+        onClick = { if (!saving) session.guard(queue.id, !queue.familyMode) },
     ) {
         Icon(
             if (queue.familyMode) Icons.Outlined.ChildCare else Icons.Outlined.NoAccounts,

@@ -184,7 +184,12 @@ fun sharedModule(
         single { UserPreferences(get()) }   // Server-synced `auth/me` preferences
         singleOf(::PlayerRequestFactory)    // Pure PlayerAction → Request mapper
         single { LocalPlayerEndpoints(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
-        single<LocalPlayerFactory> { SendspinLocalPlayerFactory(get(), get(), getOrNull(), get(), get(), get(), get()) }
+        single<LocalPlayerFactory> {
+            SendspinLocalPlayerFactory(
+                get(), get(), getOrNull(), get(), get(), get(), get(),
+                isTelevision = get<PlatformContext>().isTelevision,
+            )
+        }
         single {                            // What the local player offers as a Sendspin source
             val providers = get<ProviderRepository>().providers
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
