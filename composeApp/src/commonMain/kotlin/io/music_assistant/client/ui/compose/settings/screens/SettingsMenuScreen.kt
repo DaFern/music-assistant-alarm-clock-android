@@ -3,8 +3,11 @@ package io.music_assistant.client.ui.compose.settings.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -67,6 +70,7 @@ fun SettingsMenuScreen(
     contentPadding: PaddingValues,
 ) {
     val updates = LocalUpdatesTile.current
+    val television = LocalTelevision.current
     Surface(Modifier.fillMaxSize()) {
         val tiles = buildMap<String, @Composable () -> Unit> {
             put("connection") {
@@ -87,7 +91,7 @@ fun SettingsMenuScreen(
                 )
             }
 
-            if (showCarSettings) {
+            if (showCarSettings && !television) {
                 put("car") {
                     SettingsItem(
                         stringResource(Res.string.settings_car),
@@ -140,7 +144,7 @@ fun SettingsMenuScreen(
                 )
             }
         }
-        if (LocalTelevision.current) {
+        if (television) {
             TelevisionSettingsGrid(tiles, contentPadding)
         } else {
             LazyVerticalGrid(
@@ -158,7 +162,7 @@ fun SettingsMenuScreen(
 }
 
 // Keep the small, variable set of tiles composed so even an off-screen destination can
-// accept a focus request. Save the key: enabling Sendspin inserts a card in the middle.
+// accept a focus request. Restore by key when the available tiles change.
 @Composable
 private fun TelevisionSettingsGrid(tiles: Map<String, @Composable () -> Unit>, padding: PaddingValues) {
     val ids = tiles.keys.toList()
@@ -169,7 +173,7 @@ private fun TelevisionSettingsGrid(tiles: Map<String, @Composable () -> Unit>, p
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         for (start in ids.indices step 2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 for (index in start..start + 1) {
                     if (index !in ids.indices) {
                         Spacer(Modifier.weight(1f))
@@ -177,7 +181,7 @@ private fun TelevisionSettingsGrid(tiles: Map<String, @Composable () -> Unit>, p
                     }
                     val id = ids[index]
                     Box(
-                        Modifier.weight(1f).focusRequester(requests[index])
+                        Modifier.weight(1f).fillMaxHeight().focusRequester(requests[index])
                             .onFocusChanged { if (it.isFocused) last = id }
                             .focusProperties {
                                 left = if (index > start) requests[start] else FocusRequester.Cancel
@@ -187,6 +191,7 @@ private fun TelevisionSettingsGrid(tiles: Map<String, @Composable () -> Unit>, p
                                 down = if (start + 2 < ids.size) requests[minOf(index + 2, ids.lastIndex)]
                                     else FocusRequester.Cancel
                             },
+                        propagateMinConstraints = true,
                     ) { tiles.getValue(id)() }
                 }
             }

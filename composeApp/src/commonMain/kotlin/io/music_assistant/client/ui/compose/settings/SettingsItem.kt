@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -46,7 +47,12 @@ fun SettingsItem(
         ),
         shape = RoundedCornerShape(12.dp),
     ) {
-        Box(Modifier.fillMaxWidth().then(focus?.modifier ?: Modifier).clickable(onClick = onClick).padding(16.dp)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .then(focus?.let { Modifier.fillMaxHeight().then(it.modifier) } ?: Modifier)
+                .clickable(onClick = onClick).padding(16.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     icon,

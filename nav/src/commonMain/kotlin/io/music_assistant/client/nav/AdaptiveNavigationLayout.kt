@@ -8,7 +8,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.text.font.FontWeight
@@ -466,22 +465,28 @@ private fun TvRailItem(item: NavigationItem, expanded: Boolean, modifier: Modifi
 
 @Composable
 private fun TvBrand(expanded: Boolean) {
-    val accent = MaterialTheme.colorScheme.primary
     // Unpadded foreground from the MA Family launcher, in its original 240-unit viewport.
-    val logo = remember {
+    val house = remember {
         PathParser().parsePathString(
-            "m109.39,6.38c5.85,-5.84 15.39,-5.84 21.21,0l98.79,98.89c5.85,5.84 10.61,17.37 10.61,25.64v90.11l0,0.36c-0.21,8.09 -6.88,14.63 -14.99,14.63L15,236C6.76,236 0,229.22 0,220.99v-90.11c0,-8.26 4.79,-19.8 10.61,-25.64z" +
-                "M36,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM68,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM100,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8z" +
+            "m109.39,6.38c5.85,-5.84 15.39,-5.84 21.21,0l98.79,98.89c5.85,5.84 10.61,17.37 10.61,25.64v90.11l0,0.36c-0.21,8.09 -6.88,14.63 -14.99,14.63L15,236C6.76,236 0,229.22 0,220.99v-90.11c0,-8.26 4.79,-19.8 10.61,-25.64z",
+        ).toPath()
+    }
+    val details = remember {
+        PathParser().parsePathString(
+            "M36,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM68,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8zM100,122c-4.42,0 -8,3.58 -8,8v78h16v-78c0,-4.42 -3.58,-8 -8,-8z" +
                 "M158.39,122.43c-4.19,-1.39 -8.72,0.87 -10.12,5.07l-26.8,80.51h16.86l25.11,-75.46c1.39,-4.19 -0.87,-8.72 -5.06,-10.12zM188.71,127.49c-1.39,-4.19 -5.93,-6.46 -10.12,-5.07 -4.19,1.4 -6.46,5.93 -5.07,10.12l25.12,75.46h16.86z",
-        ).toPath().apply { fillType = PathFillType.EvenOdd }
+        ).toPath()
     }
     Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.Center, Alignment.CenterVertically) {
         Canvas(Modifier.size(32.dp)) {
-            scale(size.minDimension / 240f, pivot = Offset.Zero) { drawPath(logo, accent) }
+            scale(size.minDimension / 240f, pivot = Offset.Zero) {
+                drawPath(house, Color.White)
+                drawPath(details, Color(0xFF18BCF2))
+            }
         }
         if (expanded) Text(
             "MA Family", Modifier.padding(start = 10.dp), style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold, maxLines = 1,
+            color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1,
         )
     }
 }

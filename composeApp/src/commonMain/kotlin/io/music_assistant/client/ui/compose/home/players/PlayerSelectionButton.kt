@@ -3,8 +3,8 @@
 
 package io.music_assistant.client.ui.compose.home.players
 
-import io.music_assistant.client.ui.utils.tvFocus
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -29,6 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import io.music_assistant.sendspin.api.PlayerState
 import org.jetbrains.compose.resources.painterResource
 
@@ -46,26 +48,32 @@ fun PlayerSelectionButton(
     onGroup: (() -> Unit)? = null,
 ) {
     val dotColor = player.statusDotColor(sendSpinState)
+    val focus = rememberTvFocus()
+    val active = focus?.focused == true
+    val mainTint = if (active) MaterialTheme.colorScheme.primary.tvInk() else controlTint
 
     val playerContentDescription = player.contentDescription()
     val mainModifier = Modifier.clearAndSetSemantics {
         contentDescription = playerContentDescription
-    }
+    }.then(focus?.modifier ?: Modifier)
 
     onGroup?.takeIf { player.offersGrouping }?.let { group ->
         // A Row, not SplitButtonLayout: that layout gives the main section the full width
         // first, so a long name would push the group section out.
         Row(horizontalArrangement = Arrangement.spacedBy(SplitButtonDefaults.Spacing)) {
             SplitButtonDefaults.OutlinedLeadingButton(
-                modifier = mainModifier.weight(1f, fill = false).tvFocus(),
+                modifier = mainModifier.weight(1f, fill = false),
                 onClick = onSelectPlayer,
+                colors = playerButtonColors(active),
             ) {
-                PlayerButtonContent(player = player, controlTint = controlTint, dotColor = dotColor)
+                PlayerButtonContent(player, mainTint, dotColor, active)
             }
+            val groupFocus = rememberTvFocus()
+            val groupActive = groupFocus?.focused == true
             SplitButtonDefaults.TrailingButton(
-                modifier = Modifier.tvFocus(),
+                modifier = groupFocus?.modifier ?: Modifier,
                 onClick = group,
-                colors = ButtonDefaults.outlinedButtonColors(),
+                colors = playerButtonColors(groupActive),
                 elevation = null,
                 border = ButtonDefaults.outlinedButtonBorder(),
             ) {
@@ -74,15 +82,26 @@ fun PlayerSelectionButton(
                     player = player,
                     modifier = Modifier.size(24.dp).padding((24.dp - ButtonDefaults.IconSize) / 2),
                     tint = controlTint,
+                    focused = groupActive,
                 )
             }
         }
     } ?: OutlinedButton(
-        modifier = mainModifier.tvFocus(),
+        modifier = mainModifier,
         onClick = onSelectPlayer,
+        colors = playerButtonColors(active),
     ) {
-        PlayerButtonContent(player = player, controlTint = controlTint, dotColor = dotColor)
+        PlayerButtonContent(player, mainTint, dotColor, active)
     }
+}
+
+// Let Material draw focus inside the actual (possibly split) shape, not the touch target.
+@Composable
+private fun playerButtonColors(focused: Boolean) = if (focused) {
+    val accent = MaterialTheme.colorScheme.primary
+    ButtonDefaults.outlinedButtonColors(containerColor = accent, contentColor = accent.tvInk())
+} else {
+    ButtonDefaults.outlinedButtonColors()
 }
 
 @Composable
@@ -90,6 +109,7 @@ private fun PlayerButtonContent(
     player: PlayerData,
     controlTint: Color,
     dotColor: Color?,
+    focused: Boolean,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -106,7 +126,8 @@ private fun PlayerButtonContent(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(it, CircleShape),
+                    .background(it, CircleShape)
+                    .then(if (focused) Modifier.border(1.dp, controlTint, CircleShape) else Modifier),
             )
         }
 
