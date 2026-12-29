@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.auth
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -227,7 +228,7 @@ private fun BuiltinAuthForm(viewModel: AuthenticationViewModel, provider: AuthPr
                 colors = TextFieldDefaults.colors(
                     focusedTextColor = MaterialTheme.colorScheme.onBackground,
                     unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-                ),
+                ).tvField(),
             )
             SecretTextField(
                 value = password,
@@ -300,6 +301,6 @@ private fun SecretTextField(
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-        ),
+        ).tvField(),
     )
 }

@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.party
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -104,7 +105,7 @@ interface PartySheetActions {
 @Composable
 fun PartyInviteSheet(state: PartyViewModel.State, actions: PartySheetActions, onDismiss: () -> Unit) {
     if (LocalTelevision.current) {
-        TvDialog(onDismiss, fullScreen = true) { TelevisionParty(state, actions) }
+        TvDialog(onDismiss, fullScreen = true, focusFirst = false) { TelevisionParty(state, actions) }
         return
     }
     ModalBottomSheet(
@@ -257,6 +258,7 @@ private fun SettingField(setting: PartySetting, text: String, enabled: Boolean, 
         PartySettingInput.Text,
         is PartySettingInput.Number,
             -> OutlinedTextField(
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
             value = text,
             onValueChange = onChange,
             enabled = enabled,
@@ -304,6 +306,7 @@ private fun ChoiceField(
         modifier = Modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
             // A stored player that the server no longer lists keeps its id as the text.
             value = input.options.firstOrNull { it.value == value }?.title ?: value,
             onValueChange = {},

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import io.music_assistant.client.ui.compose.common.AccentFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -143,8 +143,7 @@ object SettingsSheet {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 options.forEach { option ->
-                    FilterChip(
-                        modifier = Modifier.tvFocus(tint = false),
+                    AccentFilterChip(
                         selected = option == selected,
                         onClick = { onSelect(option) },
                         label = { Text(stringResource(optionLabel(option))) },
@@ -177,8 +176,7 @@ object SettingsSheet {
                 options.forEach { option ->
                     val text = stringResource(optionLabel(option))
 
-                    FilterChip(
-                        modifier = Modifier.tvFocus(tint = false),
+                    AccentFilterChip(
                         selected = option in selected,
                         onClick = { onToggle(option) },
                         label = { Text(text) },

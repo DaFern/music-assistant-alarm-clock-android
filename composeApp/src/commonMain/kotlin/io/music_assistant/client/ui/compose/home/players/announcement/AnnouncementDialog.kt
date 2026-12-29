@@ -4,6 +4,16 @@
 package io.music_assistant.client.ui.compose.home.players.announcement
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
+import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.tvInk
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import io.music_assistant.client.ui.compose.home.players.tvSliderNavigation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -158,6 +168,7 @@ fun AnnouncementDialog(
                 ) {
                     if (mode == AnnouncementMode.TYPE) {
                         OutlinedTextField(
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
                             value = message,
                             onValueChange = { message = it },
                             label = { Text(stringResource(Res.string.announcement_message)) },
@@ -265,13 +276,47 @@ private fun ColumnScope.HoldToTalk(onPress: () -> LiveRecording, onSent: () -> U
     val scope = rememberCoroutineScope()
     var denied by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf<LiveRecording?>(null) }
+    val focus = rememberTvFocus()
+    val accent = MaterialTheme.colorScheme.primary
+    val remote = if (focus == null) Modifier else {
+        DisposableEffect(focus.focused) {
+            onDispose {
+                recording?.finish()
+                recording = null
+            }
+        }
+        focus.modifier.onPreviewKeyEvent { event ->
+            if (event.key != Key.DirectionCenter && event.key != Key.Enter) return@onPreviewKeyEvent false
+            if (event.type == KeyEventType.KeyDown && recording == null) {
+                if (permission.isGranted()) {
+                    denied = false
+                    recording = startRecording()
+                } else {
+                    scope.launch { denied = !permission.request() }
+                }
+            } else if (event.type == KeyEventType.KeyUp) {
+                recording?.let {
+                    it.finish()
+                    recording = null
+                    sent()
+                }
+            }
+            true
+        }.focusable()
+    }
 
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
             shape = CircleShape,
-            color = if (recording != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            color = when {
+                focus?.focused == true -> accent
+                focus != null -> MaterialTheme.colorScheme.surfaceVariant
+                recording != null -> MaterialTheme.colorScheme.error
+                else -> accent
+            },
             modifier = Modifier
                 .size(96.dp)
+                .then(remote)
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onPress = {
@@ -299,7 +344,11 @@ private fun ColumnScope.HoldToTalk(onPress: () -> LiveRecording, onSent: () -> U
                     imageVector = Icons.Default.Mic,
                     contentDescription = stringResource(Res.string.announcement_hold_to_talk),
                     modifier = Modifier.size(40.dp),
-                    tint = MaterialTheme.colorScheme.onPrimary,
+                    tint = when {
+                        focus?.focused == true -> accent.tvInk()
+                        focus != null -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onPrimary
+                    },
                 )
             }
         }

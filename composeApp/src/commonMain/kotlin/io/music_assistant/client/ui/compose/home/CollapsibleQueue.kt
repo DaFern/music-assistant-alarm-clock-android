@@ -8,6 +8,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import io.music_assistant.client.ui.utils.rememberTvFocus
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -577,7 +578,12 @@ fun Queue(
                                                     style = MaterialTheme.typography.bodySmall,
                                                 )
                                             }
-                                            if (!isCurrent && !isPlayed && isPlayable) {
+                                            if (LocalTelevision.current && (!isPlayed || shareOption != null)) {
+                                                androidx.compose.material3.IconButton(
+                                                    modifier = Modifier.tvFocus(),
+                                                    onClick = { menuItemId = item.id },
+                                                ) { Text("•••") }
+                                            } else if (!isCurrent && !isPlayed && isPlayable) {
                                                 Icon(
                                                     modifier = Modifier
                                                         .draggableHandle(
@@ -616,6 +622,21 @@ fun Queue(
                                         ) {
                                             shareOption?.MenuItem { menuItemId = null }
                                             if (!isPlayed) {
+                                                if (LocalTelevision.current && !isCurrent && isPlayable) {
+                                                    for (delta in listOf(-1, 1)) {
+                                                        val to = queueIndex + delta
+                                                        if (to <= (currentIndex ?: -1) || to >= items.itemCount) continue
+                                                        DropdownMenuItem(
+                                                            modifier = Modifier.tvFocus(),
+                                                            text = { Text(if (delta < 0) "Move up" else "Move down") },
+                                                            onClick = {
+                                                                droppedMove = queueIndex to to
+                                                                queueAction(QueueAction.MoveItem(info.id, item.id, from = queueIndex, to = to))
+                                                                menuItemId = null
+                                                            },
+                                                        )
+                                                    }
+                                                }
                                                 val track = item.track as? Track
                                                 val mixSeed = (item.track as? AppMediaItem)?.takeIf { it.canStartEndlessMix }
                                                 if (mixSeed != null && onStartEndlessMix != null) {

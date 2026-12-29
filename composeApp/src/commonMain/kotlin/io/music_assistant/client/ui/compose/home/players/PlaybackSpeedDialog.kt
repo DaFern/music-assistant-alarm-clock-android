@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import io.music_assistant.client.ui.compose.common.AccentFilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -103,8 +103,7 @@ fun PlaybackSpeedDialog(
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PRESETS.forEach { preset ->
-                        FilterChip(
-                            modifier = Modifier.tvFocus(tint = false),
+                        AccentFilterChip(
                             selected = abs(selected - preset) < SPEED_STEP / 2,
                             onClick = { selected = preset },
                             label = { Text("${formatDecimal(preset, 2)}x") },

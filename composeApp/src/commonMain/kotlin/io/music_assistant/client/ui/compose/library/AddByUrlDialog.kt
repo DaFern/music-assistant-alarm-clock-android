@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.library
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +70,7 @@ fun AddByUrlDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).tvFocus(tint = false),
                     value = url,
                     onValueChange = { url = it },
@@ -80,6 +82,7 @@ fun AddByUrlDialog(
                     ),
                 )
                 OutlinedTextField(
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
                     modifier = Modifier.fillMaxWidth().tvFocus(tint = false),
                     value = name,
                     onValueChange = { name = it },

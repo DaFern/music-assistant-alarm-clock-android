@@ -30,13 +30,14 @@ internal fun AdaptiveSheet(
     mobile: @Composable (@Composable ColumnScope.() -> Unit) -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (LocalTelevision.current) TvDialog(onDismiss, fullScreen, content) else mobile(content)
+    if (LocalTelevision.current) TvDialog(onDismiss, fullScreen, content = content) else mobile(content)
 }
 
 @Composable
 internal fun TvDialog(
     onDismiss: () -> Unit,
     fullScreen: Boolean = false,
+    focusFirst: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -48,7 +49,7 @@ internal fun TvDialog(
             ) {
                 Column(Modifier.padding(16.dp).focusRequester(first), content = content)
             }
-            LaunchedEffect(Unit) { first.requestFocus() }
+            if (focusFirst) LaunchedEffect(Unit) { first.requestFocus() }
         }
     }
 }

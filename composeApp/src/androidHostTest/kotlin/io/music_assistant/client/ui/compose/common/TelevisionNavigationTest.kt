@@ -19,12 +19,20 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import io.music_assistant.client.data.model.client.PartyInvite
+import io.music_assistant.client.data.model.client.PartySetting
+import io.music_assistant.client.data.model.client.PartySettingInput
+import io.music_assistant.client.data.model.client.PartySettings
+import io.music_assistant.client.ui.compose.party.PartyInviteSheet
+import io.music_assistant.client.ui.compose.party.PartySheetActions
+import io.music_assistant.client.ui.compose.party.PartyViewModel
 import io.music_assistant.client.ui.compose.home.FloatingBar
 import io.music_assistant.client.ui.compose.home.FloatingBarLayout
 import io.music_assistant.client.ui.compose.home.FloatingBarSemantics
@@ -81,6 +89,45 @@ class TelevisionNavigationTest {
         rule.onNodeWithText("Interface").assertDoesNotExist()
         rule.runOnIdle { menu.value = true }
         rule.onNodeWithText("Interface").assertIsFocused()
+    }
+
+    @Test
+    fun `party keeps the invitation beside the remote speaker chooser and save`() {
+        val access = PartySetting("guest", "Guest access", null, PartySettingInput.Switch, "true")
+        val speakers = PartySettingInput.Choice(
+            listOf(PartySettingInput.Option("a", "Kitchen"), PartySettingInput.Option("b", "Office")),
+        )
+        val speaker = PartySetting("player", "Speaker", null, speakers, "a")
+        val state = mutableStateOf(
+            PartyViewModel.State(
+                invite = DataState.Data(PartyInvite.Open("https://example.com/join", "Party", "Scan to join")),
+                settings = DataState.Data(PartySettings(access, listOf(speaker))),
+            ),
+        )
+        var saved = false
+        val actions = object : PartySheetActions {
+            override fun setGuestAccess(on: Boolean) = error("Unexpected access change")
+            override fun edit(setting: PartySetting, text: String) {
+                state.value = state.value.copy(edits = mapOf(setting.key to text))
+            }
+            override fun saveSettings() { saved = state.value.pendingEdits?.get(speaker) == "b" }
+        }
+        rule.setContent {
+            CompositionLocalProvider(LocalTelevision provides true) {
+                PartyInviteSheet(state.value, actions) {}
+            }
+        }
+        val qr = rule.onNodeWithContentDescription("QR code to join the party")
+        val guest = rule.onNodeWithText("Guest access")
+        assertTrue(qr.assertIsDisplayed().getUnclippedBoundsInRoot().left > guest.getUnclippedBoundsInRoot().right)
+        press("Guest access", Key.DirectionDown)
+        press("Speaker: Kitchen", Key.DirectionCenter)
+        press("Kitchen", Key.DirectionDown)
+        press("Office", Key.DirectionCenter)
+        press("Speaker: Office", Key.DirectionDown)
+        qr.assertIsDisplayed()
+        press("Save", Key.DirectionCenter)
+        rule.runOnIdle { assertTrue(saved) }
     }
 
     @Test

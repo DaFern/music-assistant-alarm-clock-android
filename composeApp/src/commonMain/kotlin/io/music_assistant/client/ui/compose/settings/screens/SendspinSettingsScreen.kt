@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.settings.screens
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import io.music_assistant.client.ui.utils.rememberTvFocus
 import io.music_assistant.client.ui.utils.tvInk
 import androidx.compose.animation.AnimatedVisibility
@@ -275,6 +276,7 @@ private fun DeviceNameSection(
     val focusManager = LocalFocusManager.current
 
     OutlinedTextField(
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp).tvFocus(tint = false),
@@ -499,6 +501,7 @@ private fun ConnectionFieldsSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
             modifier = Modifier
                 .weight(if (isPortFocused || isPathFocused) 1f else 2f)
                 .padding(bottom = 12.dp).tvFocus(tint = false),
@@ -514,6 +517,7 @@ private fun ConnectionFieldsSection(
             enabled = connection.enabled,
         )
         OutlinedTextField(
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
             modifier = Modifier
                 .onFocusChanged { isPortFocused = it.isFocused }
                 .weight(if (isPortFocused) 2f else 1f)
@@ -538,6 +542,7 @@ private fun ConnectionFieldsSection(
             enabled = connection.enabled,
         )
         OutlinedTextField(
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
             modifier = Modifier
                 .onFocusChanged { isPathFocused = it.isFocused }
                 .weight(if (isPathFocused) 2f else 1f)

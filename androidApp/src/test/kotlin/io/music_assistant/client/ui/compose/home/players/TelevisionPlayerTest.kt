@@ -23,6 +23,8 @@ import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
+import io.music_assistant.client.data.model.server.GrantedScopes
+import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.ui.compose.common.rememberToastState
@@ -32,6 +34,9 @@ import io.music_assistant.client.ui.utils.LocalTelevision
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.cd_more
+import musicassistantclient.composeapp.generated.resources.cd_favorite
+import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
+import musicassistantclient.composeapp.generated.resources.cd_mute
 import musicassistantclient.composeapp.generated.resources.media_action_next
 import musicassistantclient.composeapp.generated.resources.media_action_previous
 import org.junit.Assert.assertTrue
@@ -76,6 +81,18 @@ class TelevisionPlayerTest {
     }
 
     @Test
+    fun `up from favorite skips metadata and down from autoplay restores favorite`() {
+        val track = AppMediaItemFixtures.track().copy(uri = "library://track/1")
+        show(PlayerDataFixtures.playerData(listOf(track.toQueueTrack()).toQueue()), GrantedScopes(setOf("library.write")))
+        val favorite = compose.onNodeWithContentDescription(Res.string.cd_favorite.get())
+        favorite.performSemanticsAction(SemanticsActions.RequestFocus)
+        favorite.assertIsFocused().performKeyInput { pressKey(Key.DirectionUp) }
+        compose.onNodeWithContentDescription(Res.string.cd_autoplay_off.get())
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        favorite.assertIsFocused()
+    }
+
+    @Test
     fun `volume opens from the remote menu`() {
         show(PlayerDataFixtures.playerData(listOf(AppMediaItemFixtures.track().toQueueTrack()).toQueue()))
         val more = compose.onNodeWithContentDescription(Res.string.cd_more.get())
@@ -83,6 +100,9 @@ class TelevisionPlayerTest {
         more.performKeyInput { pressKey(Key.DirectionCenter) }
         compose.onNodeWithText("Volume").assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         compose.onNodeWithText("Left / Right to adjust", substring = true).assertIsDisplayed()
+        val mute = compose.onNodeWithContentDescription(Res.string.cd_mute.get())
+        mute.performKeyInput { pressKey(Key.DirectionUp) }
+        mute.assertIsFocused()
     }
 
     @Test
@@ -91,9 +111,9 @@ class TelevisionPlayerTest {
         compose.onNodeWithContentDescription("Collapse").assertIsFocused()
     }
 
-    private fun show(player: PlayerData) {
+    private fun show(player: PlayerData, scopes: GrantedScopes = GrantedScopes.NONE) {
         compose.setContent {
-            CompositionLocalProvider(LocalTelevision provides true) {
+            CompositionLocalProvider(LocalTelevision provides true, LocalGrantedScopes provides scopes) {
                 PlayersPager(
                     playerPagerState = rememberPagerState(pageCount = { 1 }),
                     state = HomeScreenViewModel.PlayersState.Data(listOf(player)),

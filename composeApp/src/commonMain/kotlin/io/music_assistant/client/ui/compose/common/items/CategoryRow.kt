@@ -27,7 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import io.music_assistant.client.ui.compose.common.AccentFilterChip
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -476,13 +476,13 @@ private fun <T> FilterSelector(
             null
         }
 
-        FilterChip(
+        AccentFilterChip(
             modifier = Modifier
                 .semantics {
                     if (chipContentDescription != null) {
                         contentDescription = chipContentDescription
                     }
-                }.tvFocus(tint = false),
+                },
             selected = true,
             onClick = { expanded = true },
             label = {

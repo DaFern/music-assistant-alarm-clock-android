@@ -1316,7 +1316,7 @@ private fun PlayerOverflowMenu(
     val offerVolume = LocalTelevision.current && currentPlayer.player.isVolumeSliderAccessible &&
         currentPlayer.player.currentVolume != null
     if (offerVolume && showVolume) {
-        TvDialog({ showVolume = false }) {
+        TvDialog({ showVolume = false }, focusFirst = false) {
             val slider = remember { FocusRequester() }
             Text("Volume · ${currentPlayer.player.name}", style = MaterialTheme.typography.titleMedium)
             Text("Left / Right to adjust${if (currentPlayer.player.canMute) " · Up for mute" else ""} · Back to close")

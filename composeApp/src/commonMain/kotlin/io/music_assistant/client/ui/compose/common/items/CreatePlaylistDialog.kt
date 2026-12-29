@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.common.items
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,6 +89,7 @@ fun CreatePlaylistDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors().tvField(),
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).tvFocus(tint = false),
                     value = playlistName,
                     onValueChange = { playlistName = it },

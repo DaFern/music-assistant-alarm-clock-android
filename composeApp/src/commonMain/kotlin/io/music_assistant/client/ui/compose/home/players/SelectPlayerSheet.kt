@@ -4,6 +4,8 @@
 package io.music_assistant.client.ui.compose.home.players
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.compose.common.TvMoveButtons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -479,6 +481,17 @@ private fun PlayerSelection(
 
                     // The local player is pinned first, so its handle is invisible and inert;
                     // it keeps the group buttons of all rows aligned.
+                    if (LocalTelevision.current) {
+                        if (!item.isLocal) TvMoveButtons(
+                            internalPlayers.indexOfFirst { it.playerId == item.playerId },
+                            if (internalPlayers.firstOrNull()?.isLocal == true) 1 else 0,
+                            internalPlayers.lastIndex,
+                        ) { from, to ->
+                            internalPlayers = internalPlayers.toMutableList().apply { add(to, removeAt(from)) }
+                            onReorder(internalPlayers.map { it.playerId }, item.playerId)
+                        }
+                        return@Row
+                    }
                     val handle = if (item.isLocal) {
                         Modifier.alpha(0f)
                     } else {

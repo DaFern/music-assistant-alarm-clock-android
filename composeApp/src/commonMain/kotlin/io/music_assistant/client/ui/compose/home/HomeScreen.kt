@@ -4,6 +4,10 @@
 package io.music_assistant.client.ui.compose.home
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.LocalTelevision
+import io.music_assistant.client.ui.compose.common.TvMoveButtons
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -184,7 +188,11 @@ fun HomeScreen(
                         val enabled = enabledByKey[homeRow.category.lazyListKey] ?: true
                         ReorderableItem(reorderableState, key = homeRow.category.lazyListKey) {
                             Box(modifier = Modifier.fillMaxWidth()) {
-                                rowContent(homeRow)
+                                if (LocalTelevision.current) {
+                                    Box(Modifier.focusProperties { onEnter = { cancelFocusChange() } }.focusGroup()) {
+                                        rowContent(homeRow)
+                                    }
+                                } else rowContent(homeRow)
                                 Box(
                                     modifier = Modifier
                                         .matchParentSize()
@@ -220,7 +228,13 @@ fun HomeScreen(
                                                 )
                                         },
                                     )
-                                    Icon(
+                                    if (LocalTelevision.current) {
+                                        if (enabled) TvMoveButtons(
+                                            items.indexOfFirst { it.first == homeRow }, 0, enabledCount - 1,
+                                        ) { from, to ->
+                                            items = items.toMutableList().apply { add(to, removeAt(from)) }
+                                        }
+                                    } else Icon(
                                         modifier = Modifier
                                             .padding(start = 12.dp)
                                             .then(

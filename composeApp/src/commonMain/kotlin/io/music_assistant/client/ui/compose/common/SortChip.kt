@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
+import io.music_assistant.client.ui.compose.common.AccentFilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +35,7 @@ fun SortChip(
     val showsDirection = offers.firstOrNull { it.field == currentSort.field }?.supportsDirection != false
 
     Box {
-        FilterChip(
-            modifier = Modifier.tvFocus(tint = false),
+        AccentFilterChip(
             selected = true,
             onClick = { expanded = true },
             label = { Text(currentSort.field.localizedName()) },

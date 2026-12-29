@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.settings
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.compose.common.tvField
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -555,7 +556,7 @@ private fun DirectConnectionContent(
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-        ),
+        ).tvField(),
     )
 
     // Base path input — for a reverse proxy that serves the server under a sub-path.
@@ -577,7 +578,7 @@ private fun DirectConnectionContent(
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-        ),
+        ).tvField(),
     )
 
     // TLS toggle. A port at the default of the other mode follows the toggle; a custom port stays.
@@ -629,7 +630,7 @@ private fun DirectConnectionContent(
         colors = TextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onBackground,
             unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-        ),
+        ).tvField(),
     )
 
     if (isTls) {
@@ -739,7 +740,7 @@ private fun WebRTCConnectionContent(
             colors = TextFieldDefaults.colors(
                 focusedTextColor = MaterialTheme.colorScheme.onBackground,
                 unfocusedTextColor = MaterialTheme.colorScheme.onBackground,
-            ),
+            ).tvField(),
             supportingText = {
                 Text(
                     text = stringResource(Res.string.settings_remote_id_hint),

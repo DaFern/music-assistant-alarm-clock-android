@@ -3,6 +3,11 @@
 package io.music_assistant.client.ui.compose.common
 
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.LocalTelevision
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +110,12 @@ fun <T> ReorderableEnabledList(
                             onItemsChange(items)
                         },
                     )
-                    Icon(
+                    if (LocalTelevision.current) {
+                        if (enabled) TvMoveButtons(items.indexOfFirst { it.first == item }, 0, enabledCount - 1) { from, to ->
+                            items = items.toMutableList().apply { add(to, removeAt(from)) }
+                            onItemsChange(items)
+                        }
+                    } else Icon(
                         modifier = Modifier
                             .padding(start = 12.dp)
                             .then(if (enabled) Modifier.draggableHandle() else Modifier)
@@ -118,5 +128,16 @@ fun <T> ReorderableEnabledList(
                 }
             }
         }
+    }
+}
+
+/** A remote has no drag gesture. Apply the same order bounds as the touch handle. */
+@Composable
+internal fun TvMoveButtons(index: Int, first: Int, last: Int, move: (Int, Int) -> Unit) {
+    IconButton(onClick = { move(index, index - 1) }, enabled = index > first, modifier = Modifier.tvFocus()) {
+        Icon(Icons.Default.KeyboardArrowUp, "Move up")
+    }
+    IconButton(onClick = { move(index, index + 1) }, enabled = index in first until last, modifier = Modifier.tvFocus()) {
+        Icon(Icons.Default.KeyboardArrowDown, "Move down")
     }
 }
