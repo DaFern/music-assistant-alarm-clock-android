@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +40,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -57,9 +59,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +92,7 @@ import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.MenuItem
 import io.music_assistant.client.ui.compose.common.NoOverscroll
+import io.music_assistant.client.ui.compose.common.TvDialog
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.common.icons.PlayIcon
 import io.music_assistant.client.ui.compose.common.icons.TrackIcon
@@ -101,6 +109,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_add_to_playlist
 import musicassistantclient.composeapp.generated.resources.action_start_endless_mix
+import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_toggle_queue
 import musicassistantclient.composeapp.generated.resources.common_delete
 import musicassistantclient.composeapp.generated.resources.item_subtitle_unknown
@@ -468,6 +477,9 @@ fun Queue(
                                 ) {
                                     Box {
                                         val focus = rememberTvFocus()
+                                        val menuFocus = if (focus != null && (!isPlayed || shareOption != null)) {
+                                            remember(item.id) { QueueMenuFocus() }
+                                        } else null
                                         val accent = MaterialTheme.colorScheme.primary
                                         val ink = if (focus?.focused == true) accent.tvInk() else MaterialTheme.colorScheme.secondary
                                         Row(
@@ -483,6 +495,7 @@ fun Queue(
                                                 )
                                                 .fillMaxWidth()
                                                 .clip(shape = RoundedCornerShape(8.dp))
+                                                .then(menuFocus?.rowModifier ?: Modifier)
                                                 .then(focus?.modifier ?: Modifier)
                                                 .then(if (focus?.focused == true) Modifier.background(accent) else Modifier)
                                                 .conditional(
@@ -579,11 +592,13 @@ fun Queue(
                                                     style = MaterialTheme.typography.bodySmall,
                                                 )
                                             }
-                                            if (LocalTelevision.current && (!isPlayed || shareOption != null)) {
-                                                androidx.compose.material3.IconButton(
-                                                    modifier = Modifier.tvFocus(),
+                                            if (menuFocus != null) {
+                                                val label = "${stringResource(Res.string.cd_more)}: ${item.track.displayName}"
+                                                IconButton(
+                                                    modifier = menuFocus.buttonModifier.tvFocus()
+                                                        .semantics { contentDescription = label },
                                                     onClick = { menuItemId = item.id },
-                                                ) { Text("•••") }
+                                                ) { Text("•••", color = ink) }
                                             } else if (!isCurrent && !isPlayed && isPlayable) {
                                                 Icon(
                                                     modifier = Modifier
@@ -615,11 +630,10 @@ fun Queue(
                                             }
                                         }
 
-                                        // Long-click menu
-                                        DropdownMenu(
-                                            modifier = Modifier.queueMenuHeight(),
+                                        QueueItemMenu(
                                             expanded = menuItemId == item.id,
-                                            onDismissRequest = { menuItemId = null },
+                                            focus = menuFocus,
+                                            onDismiss = { menuItemId = null },
                                         ) {
                                             shareOption?.MenuItem { menuItemId = null }
                                             if (!isPlayed) {
@@ -704,6 +718,38 @@ fun Queue(
                     }
                 }
             }
+        }
+    }
+}
+
+// Directional search cannot reliably reach a button inside the focused row's bounds.
+private class QueueMenuFocus {
+    private val row = FocusRequester()
+    val button = FocusRequester()
+    val rowModifier = Modifier.focusRequester(row).focusProperties { right = button }
+    val buttonModifier = Modifier.focusRequester(button).focusProperties { left = row }
+}
+
+@Composable
+private fun QueueItemMenu(
+    expanded: Boolean,
+    focus: QueueMenuFocus?,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    if (focus == null) {
+        DropdownMenu(
+            modifier = Modifier.queueMenuHeight(),
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            content = content,
+        )
+    } else if (expanded) {
+        TvDialog(onDismiss = {
+            onDismiss()
+            focus.button.requestFocus()
+        }) {
+            Column(Modifier.verticalScroll(rememberScrollState()), content = content)
         }
     }
 }

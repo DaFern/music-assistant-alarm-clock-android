@@ -2,17 +2,25 @@ package io.music_assistant.client.ui.compose.home
 
 import android.content.ContextWrapper
 import android.content.Intent
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.core.content.IntentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.music_assistant.client.api.APICommands
@@ -41,6 +49,7 @@ import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.action.QueueAction
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
 import io.music_assistant.client.ui.theme.AppTheme
+import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.utils.ConnectionData
 import io.music_assistant.client.utils.SessionState
 import io.music_assistant.client.utils.myJson
@@ -59,6 +68,7 @@ import org.junit.runner.RunWith
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import org.koin.test.KoinTestRule
+import org.robolectric.shadows.ShadowDialog
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -143,7 +153,35 @@ class QueueSharingTest {
         composeTestRule.runOnIdle { assertTrue(client.requests.isEmpty()) }
     }
 
-    private fun showQueue(queue: Queue) {
+    @Test
+    fun `TV remote opens the selected track menu and returns without playing it`() {
+        val current = queueItem("Playing", "library://track/1")
+        val next = queueItem("Upcoming", "library://track/2")
+        val queue = listOf(current, next).toQueue()
+        showQueue(queue, television = true)
+
+        val row = composeTestRule.onNodeWithText("Upcoming")
+        val more = composeTestRule.onNodeWithContentDescription("More: Upcoming")
+        composeTestRule.onNodeWithText("Playing").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithText("Playing").performKeyInput { pressKey(Key.DirectionDown) }
+        row.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        more.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.onNodeWithText("Share").assertIsFocused().performKeyInput { pressKey(Key.DirectionDown) }
+        composeTestRule.onNodeWithText("Delete").assertIsFocused()
+        composeTestRule.runOnIdle {
+            (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
+        }
+        composeTestRule.onNodeWithText("Delete").assertDoesNotExist()
+        more.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
+        row.assertIsFocused()
+        composeTestRule.runOnIdle { assertTrue(actions.isEmpty()) }
+        row.performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.runOnIdle {
+            assertEquals(listOf<QueueAction>(QueueAction.PlayQueueItem(queue.info.id, next.id)), actions)
+        }
+    }
+
+    private fun showQueue(queue: Queue, television: Boolean = false) {
         val dependencies = module {
             single { ShareRepository(client) }
             single { ProviderRepository(client, scope) }
@@ -160,6 +198,7 @@ class QueueSharingTest {
                 }
             }
             CompositionLocalProvider(
+                LocalTelevision provides television,
                 LocalContext provides context,
                 LocalGrantedScopes provides GrantedScopes(setOf(Scope.LIBRARY_READ)),
             ) {

@@ -12,6 +12,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -80,6 +83,19 @@ class TelevisionPlayerTest {
             .assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         compose.onNodeWithContentDescription(Res.string.media_action_previous.get()).assertIsFocused()
+    }
+
+    @Test
+    fun `right from the current queue row opens its own actions rather than player settings`() {
+        val tracks = listOf("Current", "Next").map { AppMediaItemFixtures.track(name = it).toQueueTrack() }
+        show(PlayerDataFixtures.playerData(tracks.toQueue()))
+        val row = compose.onNode(hasText("Current") and hasAnyAncestor(hasTestTag(CollapsibleQueueSemantics.QUEUE_TAG)))
+        row.performSemanticsAction(SemanticsActions.RequestFocus)
+        row.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithContentDescription("More: Current")
+            .assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.onNodeWithText("Delete").assertIsDisplayed()
+        compose.onNodeWithText("Volume").assertDoesNotExist()
     }
 
     @Test
