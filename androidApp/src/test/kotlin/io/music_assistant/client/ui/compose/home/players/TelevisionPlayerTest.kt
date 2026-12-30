@@ -1,5 +1,6 @@
 package io.music_assistant.client.ui.compose.home.players
 
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,7 +12,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
@@ -33,6 +34,7 @@ import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.utils.LocalTelevision
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
+import musicassistantclient.composeapp.generated.resources.cd_lyrics
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_favorite
 import musicassistantclient.composeapp.generated.resources.cd_autoplay_off
@@ -53,7 +55,7 @@ import org.robolectric.annotation.Config
 @OptIn(ExperimentalTestApi::class)
 @Config(qualifiers = "w857dp-h482dp-land")
 class TelevisionPlayerTest {
-    private val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
 
     // Other Compose tests can leave their application in the shared Robolectric process.
     // Install the fake player services before the activity starts and dispose them last.
@@ -78,6 +80,42 @@ class TelevisionPlayerTest {
             .assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         compose.onNodeWithContentDescription(Res.string.media_action_previous.get()).assertIsFocused()
+    }
+
+    @Test
+    fun `lyrics replace only the TV queue and both toggle and back restore it`() {
+        val track = AppMediaItemFixtures.track().copy(
+            metadata = AppMediaItemFixtures.metadata().copy(lyrics = "Test line"),
+        )
+        val tracks = listOf(track.toQueueTrack(), AppMediaItemFixtures.track(name = "Next").toQueueTrack())
+        show(PlayerDataFixtures.playerData(tracks.toQueue()))
+        val queue = compose.onNodeWithTag(CollapsibleQueueSemantics.QUEUE_TAG)
+        val button = compose.onNodeWithContentDescription(Res.string.cd_lyrics.get())
+        val pause = compose.onNodeWithContentDescription(Res.string.action_pause.get())
+        val line = compose.onNodeWithText("Test line")
+        val queueBounds = queue.assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        button.performSemanticsAction(SemanticsActions.RequestFocus)
+        button.performKeyInput { pressKey(Key.DirectionCenter) }
+        queue.assertDoesNotExist()
+        val lyricsBounds = line.assertIsDisplayed().getUnclippedBoundsInRoot()
+        // The queue list has its own inset. Compare the centres of the two full-width contents.
+        val centreDelta = (lyricsBounds.left + lyricsBounds.right - queueBounds.left - queueBounds.right) / 2
+        assertTrue("Lyrics $lyricsBounds should align with queue $queueBounds", centreDelta in (-1).dp..1.dp)
+        assertTrue(pause.assertIsDisplayed().getUnclippedBoundsInRoot().right < lyricsBounds.left)
+        button.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
+        queue.assertIsDisplayed()
+        line.assertDoesNotExist()
+
+        button.performKeyInput { pressKey(Key.DirectionCenter) }
+        line.assertIsDisplayed()
+        pause.performSemanticsAction(SemanticsActions.RequestFocus)
+        pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionRight) }
+        compose.onNodeWithContentDescription(Res.string.media_action_next.get()).assertIsFocused()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        queue.assertIsDisplayed()
+        line.assertDoesNotExist()
+        pause.assertIsDisplayed()
     }
 
     @Test

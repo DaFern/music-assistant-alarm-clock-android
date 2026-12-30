@@ -26,7 +26,6 @@ import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
 import io.music_assistant.client.ui.compose.home.players.announcement.AnnouncementDialog
 import io.music_assistant.client.ui.compose.home.players.share.DeviceAudioShareDialog
 import io.music_assistant.client.ui.compose.provider.ProviderViewModel
-import io.music_assistant.client.ui.utils.DeviceChrome
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.koinInject
 
@@ -45,6 +44,7 @@ import org.koin.compose.koinInject
 @Composable
 fun PlayerDialogHost(
     request: PlayerDialogRequest?,
+    inlineLyrics: Boolean,
     players: List<PlayerData>,
     homeScreenViewModel: HomeScreenViewModel,
     dspSettingsViewModel: DspSettingsViewModel,
@@ -82,7 +82,7 @@ fun PlayerDialogHost(
             onDismissRequest = onDismiss,
         )
 
-        is PlayerDialogRequest.Lyrics -> if (pageSplitOrNull(lyricsOpen = true) == null) {
+        is PlayerDialogRequest.Lyrics -> if (!inlineLyrics) {
             ResolvedLyrics(player, homeScreenViewModel, request, onDismiss) { content ->
                 LyricsSheet(
                     lyrics = content.lyrics,
@@ -174,7 +174,7 @@ private fun DismissEffect(request: PlayerDialogRequest, onDismiss: () -> Unit) {
     LaunchedEffect(request) { onDismiss() }
 }
 
-/** Lyrics on the page beside the player, for windows with a [DeviceChrome.pageSplit]. */
+/** Lyrics in the queue pane beside the player on TV or a foldable. */
 @Composable
 fun LyricsPage(
     request: PlayerDialogRequest.Lyrics,

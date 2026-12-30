@@ -117,6 +117,7 @@ import io.music_assistant.client.data.model.client.waveformKey
 import io.music_assistant.client.data.play.PlayMode
 import io.music_assistant.client.data.repository.QueueOverlayRepository
 import io.music_assistant.client.data.share.DeviceAudioRouter
+import io.music_assistant.client.nav.BackHandler
 import io.music_assistant.client.settings.TimelineEndLabel
 import io.music_assistant.client.ui.alphaOn
 import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
@@ -291,8 +292,9 @@ fun PlayersPager(
                 )
             }
         var isQueueExpanded by remember { mutableStateOf(false) }
-        // Lyrics go beside the player only where the layout has pages; otherwise in a sheet.
-        val lyricsOnPage = pageSplitOrNull(lyricsOpen = true) != null
+        val television = LocalTelevision.current
+        // The TV's right pane and a foldable's left page can both show lyrics in place of the queue.
+        val inlineLyrics = television || pageSplitOrNull(lyricsOpen = true) != null
         // Extract playerData list to ensure proper recomposition
         val playerDataList = state.playerData
         // Every player dialog lives outside the pager, so removing or reordering a page cannot
@@ -315,6 +317,7 @@ fun PlayersPager(
         KeepScreenOn(enabled = expanded && keepScreenOn)
         PlayerDialogHost(
             request = dialogRequest,
+            inlineLyrics = inlineLyrics,
             players = playerDataList,
             homeScreenViewModel = homeScreenViewModel,
             dspSettingsViewModel = dspSettingsViewModel,
@@ -354,7 +357,6 @@ fun PlayersPager(
         }.conditional(deviceChrome.pageSplit != null) {
             onGloballyPositioned { pagerStart = with(density) { it.positionInWindow().x.toDp() } }
         }
-        val television = LocalTelevision.current
         Column(modifier = modifier) {
             if (!television && playerDataList.size > 1) {
                 // Over the player's own page, not over the queue beside it.
@@ -471,10 +473,11 @@ fun PlayersPager(
 
                     else -> null
                 }
-                val onLyricsClick: () -> Unit = remember(playerId, lyricsItemId) {
+                val onLyricsClick: () -> Unit = remember(playerId, lyricsItemId, television) {
                     {
                         lyricsItemId?.let {
-                            dialogRequest = if (dialogRequest is PlayerDialogRequest.Lyrics) {
+                            val openLyrics = dialogRequest as? PlayerDialogRequest.Lyrics
+                            dialogRequest = if (openLyrics != null && (!television || openLyrics.playerId == playerId)) {
                                 null
                             } else {
                                 PlayerDialogRequest.Lyrics(playerId, it)
@@ -625,11 +628,13 @@ fun PlayersPager(
                                 lyricsAvailable = isCurrentPage && lyrics != null,
                                 onLyricsClick = onLyricsClick,
                                 pagerStart = pagerStart,
-                                leftPageOverride = (dialogRequest as? PlayerDialogRequest.Lyrics)
-                                    ?.takeIf { it.playerId == playerId && lyricsOnPage }
+                                queuePaneOverride = (dialogRequest as? PlayerDialogRequest.Lyrics)
+                                    ?.takeIf { it.playerId == playerId && inlineLyrics }
                                     ?.let { request ->
-                                        {
-                                            pageModifier ->
+                                        { pageModifier ->
+                                            if (television && isCurrentPage) {
+                                                BackHandler { dialogRequest = null }
+                                            }
                                             LyricsPage(
                                                 request = request,
                                                 players = playerDataList,
@@ -773,7 +778,7 @@ private fun ExpandedPlayerPage(
     onQueueDjSelected: (queueId: String, hostId: String?) -> Unit = { _, _ -> },
     // The left edge of the pager in the window. See [pageSplitOrNull].
     pagerStart: Dp = 0.dp,
-    leftPageOverride: (@Composable (Modifier) -> Unit)? = null,
+    queuePaneOverride: (@Composable (Modifier) -> Unit)? = null,
 ) {
     // The queue sits beside the player whenever the window is wide (see
     // [WindowClass.isWide]); otherwise it collapses underneath it. The two panes
@@ -795,7 +800,7 @@ private fun ExpandedPlayerPage(
             }
         }
     }
-    val pageSplit = pageSplitOrNull(lyricsOpen = leftPageOverride != null, pagerStart = pagerStart)
+    val pageSplit = pageSplitOrNull(lyricsOpen = queuePaneOverride != null, pagerStart = pagerStart)
     // Navigating away from the player collapses it, so the target screen is visible.
     val navigateAndClose: (AppMediaItem) -> Unit = remember(navigateToItem, onClose) {
         {
@@ -825,7 +830,7 @@ private fun ExpandedPlayerPage(
         if (pageSplit != null) {
             val pageModifier = Modifier.width(pageSplit.start).fillMaxHeight()
             when {
-                leftPageOverride != null -> leftPageOverride(pageModifier)
+                queuePaneOverride != null -> queuePaneOverride(pageModifier)
 
                 player.queue is DataState.Data -> Column(modifier = pageModifier) {
                     Text(
@@ -1090,32 +1095,34 @@ private fun ExpandedPlayerPage(
                 }
 
                 if (television) {
-                    Column(
-                        Modifier.weight(1.15f).fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
-                            .padding(10.dp),
-                    ) {
-                        Text(
-                            stringResource(Res.string.queue_label),
-                            style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
-                        )
-                        Queue(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            queue = player.queue,
-                            onGoToLibrary = onClose,
-                            isQueueExpanded = true,
-                            isCurrentPage = isCurrentPage,
-                            contentPadding = contentPadding,
-                            queueAction = queueAction,
-                            onViewport = onQueueViewport,
-                            onAddToPlaylist = onAddToPlaylist,
-                            onStartEndlessMix = onStartEndlessMix,
-                            livePositionFlow = livePositionFlow,
-                            onChapterClick = { chapter ->
-                                playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
-                            },
-                        )
+                    val pane = Modifier.weight(1.15f).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+                    if (queuePaneOverride != null) {
+                        queuePaneOverride(pane)
+                    } else {
+                        Column(pane.padding(10.dp)) {
+                            Text(
+                                stringResource(Res.string.queue_label),
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
+                            )
+                            Queue(
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                queue = player.queue,
+                                onGoToLibrary = onClose,
+                                isQueueExpanded = true,
+                                isCurrentPage = isCurrentPage,
+                                contentPadding = contentPadding,
+                                queueAction = queueAction,
+                                onViewport = onQueueViewport,
+                                onAddToPlaylist = onAddToPlaylist,
+                                onStartEndlessMix = onStartEndlessMix,
+                                livePositionFlow = livePositionFlow,
+                                onChapterClick = { chapter ->
+                                    playerAction(player, PlayerAction.SeekTo(chapterSeekSeconds(chapter.start)))
+                                },
+                            )
+                        }
                     }
                 } else if (showSideQueue && pageSplit == null && player.queue is DataState.Data) {
                     Queue(
