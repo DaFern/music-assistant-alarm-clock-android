@@ -19,9 +19,13 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.music_assistant.client.api.ConnectionInfo
+import io.music_assistant.client.api.ServiceClient
+import io.music_assistant.client.data.MainDataSource
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures
 import io.music_assistant.client.data.model.client.PlayerData
 import io.music_assistant.client.data.model.client.PlayerDataFixtures
@@ -29,12 +33,19 @@ import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueue
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTrack
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
+import io.music_assistant.client.support.FakeServiceClient
+import io.music_assistant.client.support.ServerMediaItemFixtures
+import io.music_assistant.client.support.ServerPlayerFixtures
 import io.music_assistant.client.support.get
 import io.music_assistant.client.support.rules.createTestRuleChain
 import io.music_assistant.client.ui.compose.common.rememberToastState
 import io.music_assistant.client.ui.compose.home.CollapsibleQueueSemantics
+import io.music_assistant.client.ui.compose.home.FloatingBarSemantics
 import io.music_assistant.client.ui.compose.home.HomeScreenViewModel
+import io.music_assistant.client.ui.compose.home.MainNavigationRoot
+import io.music_assistant.client.ui.theme.AppTheme
 import io.music_assistant.client.ui.utils.LocalTelevision
+import kotlinx.coroutines.runBlocking
 import musicassistantclient.composeapp.generated.resources.Res
 import musicassistantclient.composeapp.generated.resources.action_pause
 import musicassistantclient.composeapp.generated.resources.cd_lyrics
@@ -52,6 +63,7 @@ import org.junit.rules.RuleChain
 import org.junit.runner.RunWith
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.context.stopKoin
+import org.koin.java.KoinJavaComponent.get
 import org.robolectric.annotation.Config
 
 @RunWith(AndroidJUnit4::class)
@@ -83,6 +95,40 @@ class TelevisionPlayerTest {
             .assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         pause.assertIsFocused().performKeyInput { pressKey(Key.DirectionLeft) }
         compose.onNodeWithContentDescription(Res.string.media_action_previous.get()).assertIsFocused()
+    }
+
+    @Test
+    fun `grouped TV player focuses View Party and OK opens the group queue`() {
+        val client = get<FakeServiceClient>(ServiceClient::class.java)
+        val group = ServerPlayerFixtures.player(name = "Party").copy(type = "group")
+        val member = ServerPlayerFixtures.player(name = "Kitchen Screen")
+            .copy(activeGroup = group.playerId, activeSource = group.playerId)
+        val track = ServerMediaItemFixtures.track(name = "Party track")
+        client.addItems(track)
+        client.addPlayers(group.copy(groupMembers = setOf(member.playerId)), member)
+        client.playOnServer(group, track)
+        client.connect(ConnectionInfo("localhost", 8095, false))
+        runBlocking { client.login(client.username, client.password) }
+        val source = get<MainDataSource>(MainDataSource::class.java)
+        compose.setContent {
+            CompositionLocalProvider(LocalTelevision provides true) {
+                AppTheme { MainNavigationRoot(goToSettings = {}) }
+            }
+        }
+        compose.waitUntil("Kitchen Screen is selected") { source.selectedPlayerId.value == member.playerId }
+        compose.onNodeWithTag(FloatingBarSemantics.TAG).performClick()
+        val view = compose.onNodeWithText("View Party")
+        view.assertIsDisplayed().assertIsFocused()
+        for (key in listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionLeft, Key.DirectionUp)) {
+            view.performKeyInput { pressKey(key) }
+            view.assertIsFocused()
+        }
+        view.performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.waitUntil("Party is selected") { source.selectedPlayerId.value == group.playerId }
+        view.assertDoesNotExist()
+        compose.onNodeWithContentDescription(Res.string.action_pause.get()).assertIsFocused()
+        compose.onNode(hasText(track.name) and hasAnyAncestor(hasTestTag(CollapsibleQueueSemantics.QUEUE_TAG)))
+            .assertIsDisplayed()
     }
 
     @Test

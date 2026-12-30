@@ -157,6 +157,9 @@
   <string name="bound_player_part_of_group">%1$s is part of group %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with">%1$s is playing with %2$s\n(tap to view)</string>
   <string name="bound_player_playing_with_group">%1$s is playing with group %2$s\n(tap to view)</string>
+  <string name="tv_bound_player_playing">%1$s is playing with %2$s</string>
+  <string name="tv_bound_player_joined">%1$s is joined to %2$s</string>
+  <string name="tv_view_player">View %1$s</string>
   <string name="browse_subtitle">Artists, Albums, Tracks &amp; more</string>
   <string name="cd_add_by_url">Add by URL</string>
   <string name="cd_add_playlist">Add playlist</string>

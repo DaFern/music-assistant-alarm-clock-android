@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -124,6 +126,7 @@ import io.music_assistant.client.ui.compose.common.CenteredThreeSlotRow
 import io.music_assistant.client.ui.compose.common.DataState
 import io.music_assistant.client.ui.compose.common.LocalGrantedScopes
 import io.music_assistant.client.ui.compose.common.OverflowMenu
+import io.music_assistant.client.ui.compose.common.AccentButton
 import io.music_assistant.client.ui.compose.common.OverflowMenuButton
 import io.music_assistant.client.ui.compose.common.OverflowMenuDivider
 import io.music_assistant.client.ui.compose.common.OverflowMenuEntry
@@ -178,6 +181,9 @@ import musicassistantclient.composeapp.generated.resources.bound_player_joined_t
 import musicassistantclient.composeapp.generated.resources.bound_player_part_of_group
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with
 import musicassistantclient.composeapp.generated.resources.bound_player_playing_with_group
+import musicassistantclient.composeapp.generated.resources.tv_bound_player_joined
+import musicassistantclient.composeapp.generated.resources.tv_bound_player_playing
+import musicassistantclient.composeapp.generated.resources.tv_view_player
 import musicassistantclient.composeapp.generated.resources.cd_more
 import musicassistantclient.composeapp.generated.resources.cd_mute
 import musicassistantclient.composeapp.generated.resources.cd_unmute
@@ -522,6 +528,7 @@ fun PlayersPager(
                 }
 
                 val colors by playerColors.getValue(player)
+                val boundOnTv = television && expanded && player.parentBind != null
 
                 // A D-pad move at the edge must not change speakers or reach an adjacent page.
                 Box(
@@ -533,6 +540,12 @@ fun PlayersPager(
                 ) {
                     Column(
                         if (television && !expanded) Modifier else Modifier
+                            .conditional(boundOnTv) {
+                                // The member's dimmed controls must not accept remote or accessibility focus.
+                                clearAndSetSemantics {}
+                                    .focusProperties { onEnter = { cancelFocusChange() } }
+                                    .focusGroup()
+                            }
                             .background(
                                 brush = Brush.verticalGradient(
                                     listOf(
@@ -664,6 +677,7 @@ fun PlayersPager(
                             modifier = Modifier.matchParentSize(),
                             playerName = player.player.name,
                             parent = it,
+                            isCurrentPage = isCurrentPage,
                             moveToPlayer = moveToPlayer,
                         )
                     }
@@ -702,8 +716,36 @@ private fun BoundPlayerInfo(
     modifier: Modifier,
     playerName: String,
     parent: PlayerData.ParentBind,
+    isCurrentPage: Boolean,
     moveToPlayer: (String) -> Unit,
 ) {
+    val backdrop = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
+    if (LocalTelevision.current) {
+        val viewPlayer = remember { FocusRequester() }
+        val openParent by rememberUpdatedState { moveToPlayer(parent.id) }
+        val message = if (parent.isPlaying) Res.string.tv_bound_player_playing else Res.string.tv_bound_player_joined
+        Column(
+            // Preserve tapping the overlay without adding a second remote focus target.
+            modifier = backdrop.pointerInput(Unit) { detectTapGestures { openParent() } }.padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
+            Text(
+                text = stringResource(message, playerName, parent.name),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            AccentButton(
+                modifier = Modifier.focusRequester(viewPlayer),
+                onClick = openParent,
+            ) {
+                Text(stringResource(Res.string.tv_view_player, parent.name))
+            }
+        }
+        if (isCurrentPage) LaunchedEffect(parent.id) { viewPlayer.requestFocus() }
+        return
+    }
     val template = when {
         parent.isPlaying && parent.isGroup -> Res.string.bound_player_playing_with_group
         parent.isPlaying -> Res.string.bound_player_playing_with
@@ -711,9 +753,7 @@ private fun BoundPlayerInfo(
         else -> Res.string.bound_player_joined_to
     }
     Box(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
-            .tvFocus().clickable { moveToPlayer(parent.id) },
+        modifier = backdrop.clickable { moveToPlayer(parent.id) },
         contentAlignment = Alignment.Center,
     ) {
         Text(
