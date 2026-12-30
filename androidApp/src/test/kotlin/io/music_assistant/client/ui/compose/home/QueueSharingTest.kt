@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -37,6 +38,7 @@ import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.model.server.Scope
 import io.music_assistant.client.data.model.server.ServerInfo
 import io.music_assistant.client.data.model.server.ServerMediaItem
+import io.music_assistant.client.data.model.server.ServerMetadata
 import io.music_assistant.client.data.model.server.ServerProviderInstance
 import io.music_assistant.client.data.model.server.ServerQueueItem
 import io.music_assistant.client.data.model.server.ServerShareItem
@@ -154,6 +156,26 @@ class QueueSharingTest {
     }
 
     @Test
+    fun `mobile queue shows red chips on flagged tracks before during and after playback`() {
+        val played = queueItem("Earlier", "library://track/1", explicit = true)
+        val current = queueItem("Playing", "library://track/2")
+        val next = queueItem("Upcoming", "library://track/3", explicit = true)
+        val plain = queueItem("Unmarked", "library://track/4")
+        val queue = listOf(played, current, next, plain).toQueue()
+        showQueue(queue.copy(info = queue.info.copy(currentIndex = 1, currentItem = current, currentExplicit = "manual")))
+
+        for (name in listOf("Earlier", "Playing", "Upcoming")) {
+            val title = composeTestRule.onNodeWithText(name, substring = true, useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().config[SemanticsProperties.Text].single()
+            val chip = title.spanStyles.single { it.item.background == Color(0xFFE5484D) }
+            assertEquals(Color.White, chip.item.color)
+            assertEquals("E", title.text.substring(chip.start, chip.end).trim())
+            assertEquals(name, title.text.substring(chip.end).trim())
+        }
+        composeTestRule.onNodeWithText("Unmarked").assertIsDisplayed()
+    }
+
+    @Test
     fun `TV remote opens the selected track menu and returns without playing it`() {
         val current = queueItem("Playing", "library://track/1")
         val next = queueItem("Upcoming", "library://track/2")
@@ -217,12 +239,13 @@ class QueueSharingTest {
         }
     }
 
-    private fun queueItem(name: String, uri: String, mediaType: String = "track"): QueueTrack {
+    private fun queueItem(name: String, uri: String, mediaType: String = "track", explicit: Boolean? = null): QueueTrack {
         val item = ServerMediaItem(
             itemId = name,
             provider = "library",
             name = name,
             mediaType = mediaType,
+            metadata = explicit?.let { ServerMetadata(explicit = it) },
             uri = uri,
             isPlayable = true,
         )

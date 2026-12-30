@@ -567,7 +567,8 @@ fun Queue(
                                                         } else {
                                                             (item.track as? Track)?.let { it.effectiveRating(ratingFor(it)) }
                                                         },
-                                                        television = LocalTelevision.current,
+                                                        // Queue titles use the red TV chip on mobile too.
+                                                        television = true,
                                                     ),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
