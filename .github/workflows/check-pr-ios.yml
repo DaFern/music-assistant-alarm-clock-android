@@ -5,6 +5,7 @@ name: Check PR (iOS)
 # no archive, no upload.
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main ]
     paths-ignore:
