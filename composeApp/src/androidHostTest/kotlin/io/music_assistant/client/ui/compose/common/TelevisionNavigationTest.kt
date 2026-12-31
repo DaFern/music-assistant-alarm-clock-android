@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,6 +48,7 @@ import io.music_assistant.client.ui.compose.home.players.PlayerSelectionButton
 import io.music_assistant.client.ui.compose.party.PartyInviteSheet
 import io.music_assistant.client.ui.compose.party.PartySheetActions
 import io.music_assistant.client.ui.compose.party.PartyViewModel
+import io.music_assistant.client.ui.compose.party.SwitchRow
 import io.music_assistant.client.ui.compose.home.FloatingBar
 import io.music_assistant.client.ui.compose.home.FloatingBarLayout
 import io.music_assistant.client.ui.compose.home.FloatingBarSemantics
@@ -148,6 +151,41 @@ class TelevisionNavigationTest {
             val pixel = main[x, main.height / 2]
             pixel.red > 0.8f && pixel.green in 0.4f..0.7f && pixel.blue < 0.2f
         })
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `focused guest access shows a white thumb on grey when off and green when on`() {
+        val label = "Enable Guest Access via QR Code"
+        val access = PartySetting("guest", label, null, PartySettingInput.Switch, "false")
+        val checked = mutableStateOf(false)
+        val highlight = Color(0xFF80DEEA)
+        rule.setContent {
+            val inputMode = LocalInputModeManager.current
+            LaunchedEffect(inputMode) { inputMode.requestInputMode(InputMode.Keyboard) }
+            CompositionLocalProvider(LocalTelevision provides true) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = highlight)) {
+                    Box(Modifier.width(416.dp)) {
+                        SwitchRow(access, checked.value, enabled = true) { checked.value = it }
+                    }
+                }
+            }
+        }
+        val guest = rule.onNodeWithText(label)
+        guest.performSemanticsAction(SemanticsActions.RequestFocus)
+        fun checkSwitch(on: Boolean) {
+            if (on) guest.assertIsOn() else guest.assertIsOff()
+            val row = guest.assertIsFocused().captureToImage().toPixelMap()
+            // Sample the two ends of the Material switch, well inside the curved edges.
+            fun fromEnd(offset: Int) = row[row.width - with(rule.density) { offset.dp.roundToPx() }, row.height / 2]
+            assertEquals("Row highlight", highlight, fromEnd(60))
+            assertEquals("Thumb", Color.White, fromEnd(if (on) 16 else 36))
+            val track = fromEnd(if (on) 36 else 16)
+            assertEquals("Track", if (on) Color(0xFF176B42) else Color(0xFF39434D), track)
+        }
+        checkSwitch(false)
+        press(label, Key.DirectionCenter)
+        checkSwitch(true)
     }
 
     @Test

@@ -1,7 +1,10 @@
 package io.music_assistant.client.ui.compose.party
 
+import io.music_assistant.client.ui.utils.rememberTvFocus
 import io.music_assistant.client.ui.utils.tvFocus
+import io.music_assistant.client.ui.utils.tvInk
 import io.music_assistant.client.ui.compose.common.tvField
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
@@ -43,6 +46,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
@@ -55,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -335,13 +340,19 @@ private fun ChoiceField(
 }
 
 @Composable
-private fun SwitchRow(setting: PartySetting, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+internal fun SwitchRow(setting: PartySetting, checked: Boolean, enabled: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    // Tint only the label on focus: a row-wide colour filter hides the switch thumb.
+    val focus = rememberTvFocus()
+    val focused = focus?.focused == true
+    val accent = MaterialTheme.colorScheme.primary
     // The row is the switch, so the label is its name for a screen reader.
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(focus?.modifier ?: Modifier)
+            .then(if (focused) Modifier.background(accent, RoundedCornerShape(8.dp)) else Modifier)
             // No ripple on the row: the switch itself shows the change.
-            .tvFocus().toggleable(
+            .toggleable(
                 value = checked,
                 interactionSource = null,
                 indication = null,
@@ -353,10 +364,24 @@ private fun SwitchRow(setting: PartySetting, checked: Boolean, enabled: Boolean,
     ) {
         Text(
             text = setting.label,
+            color = if (focused) accent.tvInk() else Color.Unspecified,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(end = 16.dp),
         )
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = if (focused) {
+                SwitchDefaults.colors(
+                    checkedThumbColor = Color.White,
+                    checkedTrackColor = Color(0xFF176B42),
+                    uncheckedThumbColor = Color.White,
+                    uncheckedTrackColor = Color(0xFF39434D),
+                    uncheckedBorderColor = Color.Transparent,
+                )
+            } else SwitchDefaults.colors(),
+        )
     }
 }
 
