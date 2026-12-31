@@ -13,12 +13,21 @@ Unofficial fork of Music Assistant Mobile `android-v1.0.0` for the
 [Family Guard server](https://github.com/DaFern/music-assistant-alarm-clock-server).
 The `android` branch adds playback library labels, per-queue Family Guard, and recording
 ratings to the native player and library. The server authorizes and stores all changes.
-Red automatic flags require confirmation to allow the recording for everyone. Green
-restores detection. A manual mark can be undone directly.
 
 The package `io.music_assistant.client.ferny` can coexist with the official app.
 If you installed a temporary-key test build, uninstall MA Family once before
 installing the permanently signed release. This clears local settings and sign-in.
+
+### Explicit content controls
+
+- ⚪ **Grey E — Unmarked:** Select to manually mark a track as explicit.
+- 🔴 **Red E — Explicit:** Family Guard blocks this track. If automatically detected,
+  selecting it asks you to confirm that it's safe for everyone. If manually marked,
+  selecting it removes the mark immediately.
+- 🟢 **Green E — Marked as clean:** The track is allowed on all Family Guard players.
+  Select again to restore automatic explicit content detection.
+
+**Changes apply to that specific recording across all players, not just the current device.**
 
 ### Updating on Android TV and phones
 
