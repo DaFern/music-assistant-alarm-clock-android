@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72">
+  <title>Download APK for 64-bit ARM phones and Android TV</title>
+  <rect width="300" height="72" rx="12" fill="#176B42"/>
+  <path d="M32 21v20m-9-9 9 9 9-9M19 43v7h26v-7" fill="none" stroke="white"
+        stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="white" font-family="Arial, sans-serif">
+    <text x="60" y="32" font-size="20" font-weight="bold">Download APK</text>
+    <text x="60" y="53" font-size="13">64-bit ARM · Phones &amp; Android TV</text>
+  </g>
+</svg>

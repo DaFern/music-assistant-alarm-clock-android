@@ -1,8 +1,7 @@
 # MA Family for Android
 
-[![Download MA Family APK for Android (ARM64)](https://img.shields.io/badge/Download_MA_Family-Android_APK_%C2%B7_ARM64-176B42?style=for-the-badge&logo=android&logoColor=white)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-arm64.apk)
-
-[Download for 32-bit ARM Android TV and phones (ARMv7)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-armeabi-v7a.apk)
+[![Download APK for 64-bit ARM phones and Android TV](docs/download-arm64.svg)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-arm64.apk)
+[![Download APK for 32-bit ARM Android TV and phones](docs/download-armv7.svg)](https://github.com/DaFern/music-assistant-alarm-clock-android/releases/latest/download/MA-Family-armeabi-v7a.apk)
 
 Use ARM64 for modern phones and 64-bit Android TV, or ARMv7 for a 32-bit Android
 system (even on a 64-bit processor). Open the APK, install **MA Family**, and sign in to your
