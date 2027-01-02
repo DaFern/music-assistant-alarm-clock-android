@@ -31,10 +31,13 @@ import io.music_assistant.client.auth.AuthenticationManager
 import io.music_assistant.client.auth.TvLoginResult
 import io.music_assistant.client.auth.pairTelevision
 import io.music_assistant.client.nav.BackHandler
+import io.music_assistant.client.ui.compose.auth.AuthenticationViewModel
+import io.music_assistant.client.ui.compose.common.LocalTvLoginSupported
 import io.music_assistant.client.ui.compose.common.QrCode
 import io.music_assistant.client.utils.AuthProcessState
 import io.music_assistant.client.utils.SessionState
 import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun TelevisionConnect(
@@ -43,7 +46,13 @@ internal fun TelevisionConnect(
     onManual: () -> Unit,
     onExitApp: () -> Unit,
 ) {
-    var pairing by remember(connected?.serverInfo?.serverId) { mutableStateOf(false) }
+    val phoneSignIn = if (connected != null && LocalTvLoginSupported.current) {
+        val providers by koinViewModel<AuthenticationViewModel>().providers.collectAsStateWithLifecycle()
+        providers.any { it.type == "homeassistant" }
+    } else false
+    var pairing by remember(connected?.serverInfo?.serverId, connected?.connectionInfo, phoneSignIn) {
+        mutableStateOf(false)
+    }
     BackHandler(enabled = true) {
         when {
             pairing -> pairing = false
@@ -96,15 +105,32 @@ internal fun TelevisionConnect(
                 LaunchedEffect(servers.isEmpty(), busy) { if (!busy) focus.requestFocus() }
             } else {
                 if (connected.authProcessState is AuthProcessState.Failed) Text("Sign-in failed. Please try again.")
-                AccentButton(onClick = { pairing = true }, modifier = Modifier.fillMaxWidth().focusRequester(focus)) {
-                    Text("Sign in with your phone")
-                }
-                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth().tvFocus()) { Text("Other sign-in options") }
-                OutlinedButton(onClick = viewModel::disconnect, modifier = Modifier.fillMaxWidth().tvFocus()) { Text("Change server") }
-                LaunchedEffect(Unit) { focus.requestFocus() }
+                TelevisionSignInOptions(phoneSignIn, { pairing = true }, onManual, viewModel::disconnect)
             }
         }
     }
+}
+
+@Composable
+internal fun TelevisionSignInOptions(
+    phoneSignIn: Boolean,
+    onPair: () -> Unit,
+    onManual: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
+    // Keep the focus target stable if discovery finishes after the user moved to Change server.
+    val focus = remember { FocusRequester() }
+    AccentButton(
+        onClick = if (phoneSignIn) onPair else onManual,
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+    ) { Text(if (phoneSignIn) "Sign in with your phone" else "Sign in") }
+    if (phoneSignIn) {
+        OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth().tvFocus()) {
+            Text("Other sign-in options")
+        }
+    }
+    OutlinedButton(onClick = onDisconnect, modifier = Modifier.fillMaxWidth().tvFocus()) { Text("Change server") }
+    LaunchedEffect(Unit) { focus.requestFocus() }
 }
 
 @Composable

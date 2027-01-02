@@ -52,6 +52,7 @@ import io.music_assistant.client.data.model.client.activeItemId
 import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.repository.Explicit
+import io.music_assistant.client.data.repository.FamilyCapabilities
 import io.music_assistant.client.data.repository.FamilySession
 import io.music_assistant.client.data.repository.Rating
 import io.music_assistant.client.data.repository.recording
@@ -61,24 +62,28 @@ import io.music_assistant.client.ui.utils.tvFocus
 import io.music_assistant.client.ui.utils.tvInk
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
-import org.koin.compose.koinInject
 
 internal val LocalFamily = compositionLocalOf<FamilySession?> { null }
 
 @Composable
-internal fun rememberFamilySession(scopes: GrantedScopes): FamilySession? {
-    val api = koinInject<ServiceClient>()
-    val state by api.sessionState.collectAsStateWithLifecycle()
+internal fun rememberFamilySession(
+    api: ServiceClient,
+    viewer: SessionState.Connected?,
+    scopes: GrantedScopes,
+    capabilities: FamilyCapabilities,
+): FamilySession? {
+    if (viewer == null || !capabilities.hasQueueFeatures) return null
     val ready by api.isReadyForCommands.collectAsStateWithLifecycle()
-    val viewer = state as? SessionState.Connected ?: return null
     if (!ready || viewer.dataConnectionState !is DataConnectionState.Authenticated ||
         viewer.user?.userId.isNullOrBlank()
     ) return null
     // Scope just these requests to the viewer, without resetting the navigation tree.
-    return key(viewer, scopes) {
+    return key(viewer, scopes, capabilities) {
         val scope = rememberCoroutineScope()
         val session = remember {
-            FamilySession(api, scope, scopes) { api.isReadyForCommands.value && api.sessionState.value === viewer }
+            FamilySession(api, scope, scopes, capabilities) {
+                api.isReadyForCommands.value && api.sessionState.value === viewer
+            }
         }
         LaunchedEffect(session) { session.listen() }
         val failed by session.failed.collectAsStateWithLifecycle()
@@ -97,6 +102,7 @@ internal fun rememberFamilySession(scopes: GrantedScopes): FamilySession? {
 @Composable
 internal fun libraryName(player: PlayerData): String? {
     val session = LocalFamily.current ?: return null
+    if (!session.canReadProfile) return null
     if (player.externalSource != null) return "External"
     val queue = player.queueInfo ?: return null
     if (!queue.active || queue.itemCount == 0) return "None"
@@ -213,7 +219,7 @@ private fun RatingButton(
 internal fun TrackRatingButton(track: Track, rating: Rating?) {
     val session = LocalFamily.current ?: return
     val recording = track.recording() ?: return
-    if (rating == null || rating.status != track.effectiveRating(rating) || !session.canEdit) return
+    if (rating == null || rating.status != track.effectiveRating(rating) || !session.canEditTrack) return
     val busy by session.busy.collectAsStateWithLifecycle()
     key(session, recording, rating) {
         RatingButton(rating.status, track.displayName, recording !in busy, MaterialTheme.colorScheme.onSurface, 44.dp) {
@@ -231,7 +237,7 @@ internal fun FamilyControls(
 ) {
     val session = LocalFamily.current
     val queue = player.queueInfo
-    val status = player.playingRating
+    val status = player.playingRating.takeIf { session?.capabilities?.editPlaying == true }
     val item = queue?.activeItemId
     val available = session?.canControl == true && queue?.available == true
     val canRate = available && status != null && (status.clean == null || session?.canEdit == true)
@@ -257,6 +263,7 @@ internal fun FamilyControls(
             confirmationKey = remember(session, queue.id, item) { Any() },
         ) { session.editPlaying(queue.id, item, status) }
     }
+    if (!session.capabilities.guard) return
     val focus = rememberTvFocus()
     val accent = MaterialTheme.colorScheme.primary
     val label = if (queue.familyMode) "Family Guard on, turn off" else "Family Guard off, turn on"

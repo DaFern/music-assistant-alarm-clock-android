@@ -40,6 +40,7 @@ import io.music_assistant.client.data.model.client.PlayerDataFixtures.toQueueTra
 import io.music_assistant.client.data.model.server.GrantedScopes
 import io.music_assistant.client.data.repository.Explicit
 import io.music_assistant.client.data.repository.FakeAiRadioClient
+import io.music_assistant.client.data.repository.FamilyCapabilities
 import io.music_assistant.client.data.repository.FamilySession
 import io.music_assistant.client.ui.utils.LocalTelevision
 import kotlinx.coroutines.CompletableDeferred
@@ -64,10 +65,15 @@ class FamilyControlsTest {
     private val queue = listOf(track().toQueueTrack()).toQueue()
     private val current = mutableStateOf(queue.copy(info = queue.info.copy(active = true, currentExplicit = "detected")))
 
-    private fun show(television: Boolean = false) {
+    private val supported = FamilyCapabilities(guard = true, editPlaying = true)
+
+    private fun show(
+        television: Boolean = false,
+        capabilities: FamilyCapabilities = supported,
+    ) {
         rule.setContent {
             val scope = rememberCoroutineScope()
-            val session = remember { FamilySession(client, scope, GrantedScopes(setOf("*"))) { true } }
+            val session = remember { FamilySession(client, scope, GrantedScopes(setOf("*")), capabilities) { true } }
             CompositionLocalProvider(LocalFamily provides session, LocalTelevision provides television) {
                 val transport = remember { FocusRequester() }
                 Row {
@@ -78,6 +84,14 @@ class FamilyControlsTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun unsupportedControlsStayHiddenEvenWithARatingInTheQueue() {
+        show(television = true, capabilities = FamilyCapabilities(profile = true))
+        rule.onNodeWithContentDescription("Family Guard off, turn on").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Mark as clean for everyone").assertDoesNotExist()
+        rule.onNodeWithText("Pause").assertIsDisplayed()
     }
 
     @Test
@@ -109,7 +123,7 @@ class FamilyControlsTest {
             val mode = LocalInputModeManager.current
             LaunchedEffect(mode) { mode.requestInputMode(InputMode.Keyboard) }
             val scope = rememberCoroutineScope()
-            val session = remember { FamilySession(client, scope, GrantedScopes(setOf("*"))) { true } }
+            val session = remember { FamilySession(client, scope, GrantedScopes(setOf("*")), supported) { true } }
             MaterialTheme(colorScheme = darkColorScheme(primary = Color.White)) {
                 CompositionLocalProvider(LocalFamily provides session, LocalTelevision provides true) {
                     Row { FamilyControls(playerData(current.value), Color.White) }

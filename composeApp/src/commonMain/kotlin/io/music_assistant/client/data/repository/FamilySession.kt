@@ -73,11 +73,14 @@ internal class FamilySession(
     private val api: ServiceClient,
     private val scope: CoroutineScope,
     private val permissions: GrantedScopes,
+    val capabilities: FamilyCapabilities,
     private val current: () -> Boolean,
 ) {
-    val canEdit = permissions.canControlQueues && permissions.canEditLibrary && permissions.has(Scope.LIBRARY_READ)
     val canControl = permissions.canControlQueues
-    val canRead = permissions.has(Scope.LIBRARY_READ)
+    val canEdit = canControl && permissions.canEditLibrary && permissions.has(Scope.LIBRARY_READ)
+    val canRead = capabilities.ratings && permissions.has(Scope.LIBRARY_READ)
+    val canEditTrack = canRead && capabilities.editTrack && canEdit
+    val canReadProfile = capabilities.profile && permissions.has("queues.read")
     val failed = MutableStateFlow(false)
     private val writing = MutableStateFlow<Set<Any>>(emptySet())
     val busy: StateFlow<Set<Any>> = writing
@@ -97,7 +100,7 @@ internal class FamilySession(
     }
 
     suspend fun watchProfile(queue: String, show: (String) -> Unit) = kotlinx.coroutines.coroutineScope {
-        if (!permissions.has("queues.read")) return@coroutineScope
+        if (!canReadProfile) return@coroutineScope
         var lookup: kotlinx.coroutines.Job? = null
         fun reload() {
             lookup?.cancel()
@@ -167,7 +170,7 @@ internal class FamilySession(
     }
 
     fun edit(key: Recording, rating: Rating) {
-        if (!canEdit || rows[key]?.rating?.value !== rating) return
+        if (!canEditTrack || rows[key]?.rating?.value !== rating) return
         write(key, Request("player_queues/mark_track_explicit", buildJsonObject {
             put("provider", key.provider)
             put("item_id", key.id)
@@ -177,7 +180,7 @@ internal class FamilySession(
     }
 
     fun editPlaying(queue: String, item: String, status: Explicit) {
-        if (!canControl || (status.clean != null && !canEdit)) return
+        if (!capabilities.editPlaying || !canControl || (status.clean != null && !canEdit)) return
         write(queue, Request("player_queues/mark_explicit", buildJsonObject {
             put("queue_id", queue)
             put("queue_item_id", item)
@@ -186,7 +189,7 @@ internal class FamilySession(
     }
 
     fun guard(queue: String, enabled: Boolean) {
-        if (!canControl) return
+        if (!capabilities.guard || !canControl) return
         write(queue, Request("player_queues/family_mode", buildJsonObject {
             put("queue_id", queue)
             put("enabled", enabled)

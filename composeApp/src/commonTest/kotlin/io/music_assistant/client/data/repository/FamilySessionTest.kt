@@ -22,6 +22,7 @@ import kotlin.test.assertTrue
 
 class FamilySessionTest {
     private val all = GrantedScopes(setOf("*"))
+    private val supported = FamilyCapabilities(guard = true, ratings = true, editTrack = true, editPlaying = true, profile = true)
     private val ratings = "player_queues/track_ratings"
     private val edit = "player_queues/mark_track_explicit"
     private val playing = "player_queues/mark_explicit"
@@ -42,7 +43,7 @@ class FamilySessionTest {
     @Test
     fun coalescesDuplicateRecordingsAndSplitsPagesByExactSource() = runTest {
         val client = FakeAiRadioClient(mutableMapOf(ratings to "{}"))
-        val session = FamilySession(client, this, all) { true }
+        val session = FamilySession(client, this, all, supported) { true }
         repeat(51) { session.attach(Recording("one", "$it")) }
         session.attach(Recording("one", "1"))
         session.attach(Recording("two", "1"))
@@ -56,7 +57,7 @@ class FamilySessionTest {
     @Test
     fun staleConfirmationCannotOverrideARefreshOrARecycledRow() = runTest {
         val client = FakeAiRadioClient(mutableMapOf(ratings to """{"1":{"status":"detected","revision":"a"}}""", edit to null))
-        val session = FamilySession(client, this, all) { true }
+        val session = FamilySession(client, this, all, supported) { true }
         backgroundScope.launch { session.listen() }
         val key = Recording("p", "1")
         val row = session.attach(key)
@@ -86,7 +87,7 @@ class FamilySessionTest {
         val hold = CompletableDeferred<Unit>()
         client.holds[ratings] = hold
         var current = true
-        val session = FamilySession(client, this, all) { current }
+        val session = FamilySession(client, this, all, supported) { current }
         val row = session.attach(Recording("p", "1"))
         advanceTimeBy(50)
         current = false
@@ -100,7 +101,7 @@ class FamilySessionTest {
     @Test
     fun queueRequestsUseDisplayedItemAndOnlyOverridesSendClean() = runTest {
         val client = FakeAiRadioClient(mutableMapOf(playing to null, guard to null))
-        val session = FamilySession(client, this, all) { true }
+        val session = FamilySession(client, this, all, supported) { true }
         for (status in listOf(Explicit.UNMARKED, Explicit.MANUAL, Explicit.DETECTED, Explicit.CLEAN)) {
             session.editPlaying("q", "item", status)
             advanceUntilIdle()
@@ -124,13 +125,40 @@ class FamilySessionTest {
     fun missingScopesAndDeniedWritesDoNotRetry() = runTest {
         val client = FakeAiRadioClient(mutableMapOf())
         client.failures.add(guard)
-        val limited = FamilySession(client, this, GrantedScopes(setOf("queues.control"))) { true }
+        val limited = FamilySession(client, this, GrantedScopes(setOf("queues.control")), supported) { true }
         limited.editPlaying("q", "i", Explicit.DETECTED)
         limited.editPlaying("q", "i", Explicit.CLEAN)
         limited.guard("q", true)
         advanceUntilIdle()
         assertEquals(listOf(guard), client.sent.map { it.command })
         assertTrue(limited.failed.value)
+    }
+
+    @Test
+    fun upstreamDoesNotReceiveFamilyReadsOrWritesEvenWithAdminScopes() = runTest {
+        val client = FakeAiRadioClient(mutableMapOf())
+        val session = FamilySession(client, this, all, FamilyCapabilities()) { true }
+        session.attach(Recording("p", "1"))
+        session.watchProfile("q") { error("No profile on upstream") }
+        session.guard("q", true)
+        session.editPlaying("q", "i", Explicit.UNMARKED)
+        advanceUntilIdle()
+        assertTrue(client.sent.isEmpty())
+        assertFalse(session.failed.value)
+    }
+
+    @Test
+    fun ratingsCanBeReadWithoutTheEditCommands() = runTest {
+        val client = FakeAiRadioClient(mutableMapOf(ratings to """{"1":{"status":"manual","revision":"a"}}"""))
+        val session = FamilySession(client, this, all, FamilyCapabilities(ratings = true)) { true }
+        val key = Recording("p", "1")
+        val row = session.attach(key)
+        advanceUntilIdle()
+        session.edit(key, checkNotNull(row.value))
+        session.editPlaying("q", "i", Explicit.MANUAL)
+        session.guard("q", false)
+        advanceUntilIdle()
+        assertEquals(listOf(ratings), client.sent.map { it.command })
     }
 
     @Test
