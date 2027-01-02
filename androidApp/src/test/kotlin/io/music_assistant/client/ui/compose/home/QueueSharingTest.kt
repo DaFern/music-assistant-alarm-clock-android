@@ -10,9 +10,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -156,7 +156,7 @@ class QueueSharingTest {
     }
 
     @Test
-    fun `mobile queue shows red chips on flagged tracks before during and after playback`() {
+    fun `mobile queue shows Explicit only on flagged tracks before during and after playback`() {
         val played = queueItem("Earlier", "library://track/1", explicit = true)
         val current = queueItem("Playing", "library://track/2")
         val next = queueItem("Upcoming", "library://track/3", explicit = true)
@@ -165,24 +165,19 @@ class QueueSharingTest {
         showQueue(queue.copy(info = queue.info.copy(currentIndex = 1, currentItem = current, currentExplicit = "manual")))
 
         for (name in listOf("Earlier", "Playing", "Upcoming")) {
-            val title = composeTestRule.onNodeWithText(name, substring = true, useUnmergedTree = true)
-                .assertIsDisplayed().fetchSemanticsNode().config[SemanticsProperties.Text].single()
-            val chip = title.spanStyles.single { it.item.background == Color(0xFFE5484D) }
-            assertEquals(Color.White, chip.item.color)
-            assertEquals("E", title.text.substring(chip.start, chip.end).trim())
-            assertEquals(name, title.text.substring(chip.end).trim())
+            composeTestRule.onNode(hasText(name) and hasText("Explicit")).assertIsDisplayed()
         }
-        composeTestRule.onNodeWithText("Unmarked").assertIsDisplayed()
+        composeTestRule.onNode(hasText("Unmarked") and !hasText("Explicit")).assertIsDisplayed()
     }
 
     @Test
     fun `TV remote opens the selected track menu and returns without playing it`() {
         val current = queueItem("Playing", "library://track/1")
-        val next = queueItem("Upcoming", "library://track/2")
+        val next = queueItem("Upcoming", "library://track/2", explicit = true)
         val queue = listOf(current, next).toQueue()
         showQueue(queue, television = true)
 
-        val row = composeTestRule.onNodeWithText("Upcoming")
+        val row = composeTestRule.onNode(hasText("Upcoming") and hasText("Explicit"))
         val more = composeTestRule.onNodeWithContentDescription("More: Upcoming")
         composeTestRule.onNodeWithText("Playing").performSemanticsAction(SemanticsActions.RequestFocus)
         composeTestRule.onNodeWithText("Playing").performKeyInput { pressKey(Key.DirectionDown) }

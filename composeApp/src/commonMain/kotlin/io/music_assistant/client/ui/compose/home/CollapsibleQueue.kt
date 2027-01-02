@@ -86,7 +86,7 @@ import io.music_assistant.client.data.model.client.items.Track
 import io.music_assistant.client.data.repository.Explicit
 import io.music_assistant.client.ui.compose.common.effectiveRating
 import io.music_assistant.client.ui.compose.common.ratingFor
-import io.music_assistant.client.ui.compose.common.withExplicitBadge
+import io.music_assistant.client.ui.compose.common.MediaTitle
 import io.music_assistant.client.data.model.client.items.image
 import io.music_assistant.client.imageloader.rememberArtworkRequest
 import io.music_assistant.client.ui.compose.common.DataState
@@ -559,19 +559,14 @@ fun Queue(
                                             Column(
                                                 modifier = Modifier.weight(1f).wrapContentHeight(),
                                             ) {
-                                                Text(
+                                                MediaTitle(
                                                     modifier = Modifier.fillMaxWidth(),
-                                                    text = item.track.displayName.withExplicitBadge(
-                                                        if (isCurrent && item.id == info.currentItem?.id) {
-                                                            Explicit.parse(info.currentExplicit)
-                                                        } else {
-                                                            (item.track as? Track)?.let { it.effectiveRating(ratingFor(it)) }
-                                                        },
-                                                        // Queue titles use the red TV chip on mobile too.
-                                                        television = true,
-                                                    ),
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
+                                                    text = item.track.displayName,
+                                                    rating = if (isCurrent && item.id == info.currentItem?.id) {
+                                                        Explicit.parse(info.currentExplicit)
+                                                    } else {
+                                                        (item.track as? Track)?.let { it.effectiveRating(ratingFor(it)) }
+                                                    },
                                                     color = ink,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     fontWeight = when {

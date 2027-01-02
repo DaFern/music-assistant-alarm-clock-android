@@ -64,10 +64,11 @@ import io.music_assistant.client.data.model.client.items.Podcast
 import io.music_assistant.client.data.model.client.items.PodcastEpisode
 import io.music_assistant.client.data.model.client.items.RecommendationFolder
 import io.music_assistant.client.data.model.client.items.Track
+import io.music_assistant.client.data.repository.Explicit
+import io.music_assistant.client.ui.compose.common.MediaTitle
 import io.music_assistant.client.ui.compose.common.TrackRatingButton
 import io.music_assistant.client.ui.compose.common.effectiveRating
 import io.music_assistant.client.ui.compose.common.ratingFor
-import io.music_assistant.client.ui.compose.common.withExplicit
 import io.music_assistant.client.data.model.client.items.image
 import io.music_assistant.client.settings.ViewMode
 import io.music_assistant.client.ui.compose.common.icons.ArtistIcon
@@ -306,6 +307,7 @@ internal fun TrackGridItem(
     providerIconFetcher: ProviderIconFetcher?,
 ) {
     val rating = ratingFor(item)
+    val effective = item.effectiveRating(rating)
     GridItem(
         hasChildControl = rating != null,
         modifier = modifier,
@@ -316,12 +318,13 @@ internal fun TrackGridItem(
         Box {
             MediaArtwork(item)
             GridTypeBadge(item)
-            Badges(item, providerIconFetcher, explicit = item.effectiveRating(rating)?.marked == true)
+            Badges(item, providerIconFetcher, explicit = effective?.marked == true)
             Box(Modifier.align(Alignment.BottomStart)) { TrackRatingButton(item, rating) }
         }
         Spacer(Modifier.height(4.dp))
         MediaItemLabels(
-            title = item.displayName.withExplicit(item.effectiveRating(rating)),
+            title = item.displayName,
+            rating = effective,
             subtitle = item.localizedSubtitle(),
         )
     }
@@ -627,13 +630,18 @@ internal fun TrackRowItem(
     titleMaxLines: Int = 2,
 ) {
     val rating = ratingFor(item)
-    val title = item.displayName.withExplicit(item.effectiveRating(rating))
+    val effective = item.effectiveRating(rating)
     RowItem(
         modifier = modifier,
         titleMaxLines = titleMaxLines,
-        name = title,
+        name = item.displayName,
+        rating = effective,
         subtitle = item.localizedSubtitle(),
-        description = title,
+        description = if (effective?.marked == true) {
+            "${stringResource(Res.string.cd_explicit)} ${item.displayName}"
+        } else {
+            item.displayName
+        },
         suffixContent = { TrackRatingButton(item, rating) },
         prefixContent = if (showTrackNumber) {
             item.trackNumber?.toString()?.let { trackNumber ->
@@ -953,15 +961,16 @@ internal fun MediaItemLabels(
     titleMaxLines: Int = 1,
     reserveSubtitleLine: Boolean = true,
     textAlign: TextAlign = TextAlign.Unspecified,
+    rating: Explicit? = null,
 ) {
-    Text(
+    MediaTitle(
         modifier = Modifier.fillMaxWidth(),
         text = title,
+        rating = rating,
         style = mediaItemTitleStyle(),
         fontWeight = MEDIA_TITLE_WEIGHT,
         textAlign = textAlign,
         maxLines = titleMaxLines,
-        overflow = TextOverflow.Ellipsis,
     )
 
     if (subtitle.isNullOrBlank() && !reserveSubtitleLine) return
@@ -1011,6 +1020,7 @@ internal fun RowItem(
     onLongClick: () -> Unit,
     enabled: Boolean = true,
     titleMaxLines: Int = 2,
+    rating: Explicit? = null,
     suffixContent: @Composable (RowScope.() -> Unit)? = null,
     badges: @Composable (() -> Unit)? = null,
 ) {
@@ -1048,6 +1058,7 @@ internal fun RowItem(
             ) {
                 MediaItemLabels(
                     title = name,
+                    rating = rating,
                     subtitle = subtitle,
                     titleMaxLines = titleMaxLines,
                     reserveSubtitleLine = false,

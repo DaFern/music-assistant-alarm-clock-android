@@ -100,14 +100,12 @@ import io.music_assistant.client.ui.compose.common.icons.TrackIcon
 import io.music_assistant.client.ui.compose.common.FamilyControls
 import io.music_assistant.client.ui.compose.common.libraryName
 import io.music_assistant.client.ui.compose.common.playingRating
-import io.music_assistant.client.ui.compose.common.withExplicit
-import io.music_assistant.client.ui.compose.common.withExplicitBadge
+import io.music_assistant.client.ui.compose.common.MediaTitle
 import musicassistantclient.composeapp.generated.resources.queue_label
 import io.music_assistant.client.ui.compose.common.items.artistNavigation
 import io.music_assistant.client.ui.compose.common.painters.rememberPlaceholderPainter
 import io.music_assistant.client.ui.inactive
 import io.music_assistant.client.ui.utils.LocalDeviceChrome
-import io.music_assistant.client.ui.utils.LocalTelevision
 import io.music_assistant.client.ui.utils.fadingEdges
 import io.music_assistant.client.utils.conditional
 import io.music_assistant.client.utils.formatDuration
@@ -236,19 +234,18 @@ fun CompactPlayerItem(
                         contentDescription = trackContentDescription
                     },
             ) {
-                Text(
+                MediaTitle(
                     modifier = Modifier
                         .fillMaxWidth()
                         .fadingEdges(marqueeFade)
                         .basicMarquee()
                         .padding(start = marqueeFade)
                         .alphaOn(poweredOff || currentMedia?.title != null),
-                    text = if (poweredOff) trackName else trackName.withExplicit(item.playingRating),
+                    text = trackName,
+                    rating = if (poweredOff) null else item.playingRating,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = if (informationOnly) LocalContentColor.current else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 // Powered off: no subtitle line.
                 if (!poweredOff) {
@@ -1041,22 +1038,18 @@ private fun PlayerTrackInfo(
     val poweredOff = item.player.isPoweredOff
     val hasTitle = item.player.currentMedia?.title != null
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
+        MediaTitle(
             modifier = Modifier.fillMaxWidth()
                 .then(onTitleClick?.let { Modifier.tvFocus().clickable(onClick = it) } ?: Modifier)
                 .fadingEdges()
                 .basicMarquee()
                 .padding(horizontal = FULL_PLAYER_HORIZONTAL_PADDING)
                 .alphaOn(poweredOff || hasTitle),
-            text = trackName.withExplicitBadge(
-                if (poweredOff) null else item.playingRating,
-                television = LocalTelevision.current,
-            ),
+            text = trackName,
+            rating = if (poweredOff) null else item.playingRating,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         if (poweredOff) return@Column
         if (item.queueInfo?.currentItem?.isPlayable == false) {

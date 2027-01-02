@@ -2,7 +2,10 @@ package io.music_assistant.client.ui.compose.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,13 +41,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.music_assistant.client.api.ServiceClient
 import io.music_assistant.client.data.model.client.PlayerData
@@ -62,6 +65,9 @@ import io.music_assistant.client.ui.utils.tvFocus
 import io.music_assistant.client.ui.utils.tvInk
 import io.music_assistant.client.utils.DataConnectionState
 import io.music_assistant.client.utils.SessionState
+import musicassistantclient.composeapp.generated.resources.Res
+import musicassistantclient.composeapp.generated.resources.cd_explicit
+import org.jetbrains.compose.resources.stringResource
 
 internal val LocalFamily = compositionLocalOf<FamilySession?> { null }
 
@@ -133,19 +139,51 @@ internal fun ratingFor(track: Track): Rating? {
 internal fun Track.effectiveRating(rating: Rating?): Explicit? =
     if (isExplicit && rating?.status != Explicit.CLEAN) Explicit.DETECTED else rating?.status
 
-internal fun String.withExplicit(status: Explicit?) = if (status?.marked == true) "🅴 $this" else this
-
 private val explicitTint = Color(0xFFE5484D)
 
-internal fun String.withExplicitBadge(status: Explicit?, television: Boolean): AnnotatedString {
-    if (!television || status?.marked != true) return AnnotatedString(withExplicit(status))
-    return buildAnnotatedString {
-        // A text E on a solid chip avoids the TV font's monochrome boxed glyph.
-        withStyle(SpanStyle(color = Color.White, background = explicitTint, fontWeight = FontWeight.Bold)) {
-            append("\u202FE\u202F")
+/** Keep the chip intact when the title wraps or ellipsizes, and scroll both together in players. */
+@Composable
+internal fun MediaTitle(
+    text: String,
+    rating: Explicit?,
+    style: TextStyle,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    textAlign: TextAlign = TextAlign.Unspecified,
+    maxLines: Int = 1,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(
+            5.dp,
+            if (textAlign == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start,
+        ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (rating?.marked == true) {
+            Text(
+                text = stringResource(Res.string.cd_explicit),
+                modifier = Modifier.background(Color(0xFFD83C21), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+                letterSpacing = 0.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+            )
         }
-        append(" ")
-        append(this@withExplicitBadge)
+        Text(
+            text = text,
+            style = style,
+            fontWeight = fontWeight,
+            color = color,
+            textAlign = textAlign,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

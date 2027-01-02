@@ -1,6 +1,7 @@
 package io.music_assistant.client.ui.compose.common
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.music_assistant.client.data.model.client.AppMediaItemFixtures.track
 import io.music_assistant.client.data.model.client.PlayerDataFixtures.playerData
@@ -42,6 +44,7 @@ import io.music_assistant.client.data.repository.Explicit
 import io.music_assistant.client.data.repository.FakeAiRadioClient
 import io.music_assistant.client.data.repository.FamilyCapabilities
 import io.music_assistant.client.data.repository.FamilySession
+import io.music_assistant.client.ui.compose.common.items.MediaItemLabels
 import io.music_assistant.client.ui.utils.LocalTelevision
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonPrimitive
@@ -183,20 +186,37 @@ class FamilyControlsTest {
     }
 
     @Test
-    fun tvBadgeColoursOnlyTheExplicitPrefix() {
-        for (status in listOf(Explicit.MANUAL, Explicit.DETECTED)) {
-            val title = "Song".withExplicitBadge(status, television = true)
-            val chip = title.spanStyles.single()
-            assertEquals(Color(0xFFE5484D), chip.item.background)
-            assertEquals(Color.White, chip.item.color)
-            assertEquals("E", title.text.substring(chip.start, chip.end).trim())
-            assertEquals(" Song", title.text.substring(chip.end))
-            assertEquals("🅴 Song", "Song".withExplicitBadge(status, television = false).text)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun explicitChipFitsBeforeLongTitlesAndDisappearsWhenClean() {
+        val rating = mutableStateOf<Explicit?>(Explicit.MANUAL)
+        val song = "About Us (Extended Version)"
+        rule.setContent {
+            Row(Modifier.width(140.dp)) {
+                MediaItemLabels(title = song, subtitle = null, reserveSubtitleLine = false, rating = rating.value)
+            }
         }
+        fun layout(text: String): TextLayoutResult {
+            val results = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(text).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            return results.single()
+        }
+        for (status in listOf(Explicit.MANUAL, Explicit.DETECTED)) {
+            rule.runOnIdle { rating.value = status }
+            val label = layout("Explicit")
+            assertEquals("Explicit".length, label.getLineEnd(0, visibleEnd = true))
+            assertTrue(!label.isLineEllipsized(0))
+            assertTrue(label.getLineRight(0) - label.getLineLeft(0) <= label.size.width + 0.5f)
+            assertTrue(layout(song).isLineEllipsized(0))
+        }
+        val chip = rule.onNodeWithText("Explicit").captureToImage().toPixelMap()
+        val pixels = (0 until chip.height).flatMap { y -> (0 until chip.width).map { x -> chip[x, y] } }
+        assertTrue("Red background", pixels.count { it.red > 0.7f && it.green < 0.3f && it.blue < 0.3f } > pixels.size / 2)
+        assertTrue("White lettering", pixels.any { it.red > 0.9f && it.green > 0.9f && it.blue > 0.9f })
         for (status in listOf(Explicit.CLEAN, Explicit.UNMARKED, null)) {
-            val title = "Song".withExplicitBadge(status, television = true)
-            assertEquals("Song", title.text)
-            assertTrue(title.spanStyles.isEmpty())
+            rule.runOnIdle { rating.value = status }
+            rule.onNodeWithText("Explicit").assertDoesNotExist()
+            rule.onNodeWithText(song).assertIsDisplayed()
         }
     }
 
